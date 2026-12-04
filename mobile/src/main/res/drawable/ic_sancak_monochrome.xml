@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Temalı simge katmanı (Android 13+): sistem bu tek rengi kendi paletiyle boyar.
+  Geometri `ic_sancak_foreground.xml` ile birebir aynıdır.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:pathData="M60.73,28.89 A26,26 0 1 1 47.27,28.89"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M54,45 L63,54 L54,63 L45,54 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

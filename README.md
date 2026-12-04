@@ -1,75 +1,65 @@
-# NovaTV / Yayın
+# Siyah Sancak
 
-Android TV (ve telefon/tablet) için yerel-öncelikli IPTV oynatıcı. Uygulama
-içerik barındırmaz; kaynak kullanıcı tarafından girilir:
+Android için yerel-öncelikli yayın oynatıcı. Uygulama içerik barındırmaz; kaynak
+kullanıcı tarafından girilir:
 
 - **Xtream Codes** (sunucu, kullanıcı adı, şifre)
 - **M3U / M3U8** bağlantısı
 - **Stalker Portal** (MAC)
 
+Uygulama ücretsizdir: ödeme, hesap, reklam, analitik ve sunucu yok. Bir defa
+kurulur, her özelliği açıktır.
+
 Aynı gövdeden iki uygulama çıkar, yan yana kurulur:
 
 | Uygulama | Paket | Ad | Arayüz |
 |---|---|---|---|
-| TV | `dev.anon.novatv` | Yayın | Kumanda (D-pad), Leanback |
-| Telefon/tablet | `com.zemberek.player` | Zemberek | Play AAB + GitHub APK, dokunma, ≥48 dp |
-
-TV `0.1.0`, mobil `0.2.0`; `minSdk 23`, `compileSdk 36`; `targetSdk` mobilde 36
-(Play kuralı), TV'de 35. TV dağıtımı
-sideload APK'dır. Telefon uygulaması iki kanaldan çıkar: Google Play (AAB) ve GitHub
-sürümü (`Zemberek-Mobil-<sürüm>-release.apk` + `SHA256SUMS.txt`). Uygulama içinden
-güncelleme yalnız GitHub kanalındadır.
+| Telefon/tablet | `com.siyahsancak.player` | Siyah Sancak | Dokunma, ≥48 dp, GitHub sürümü |
+| TV (yayınlanmıyor) | `dev.anon.novatv` | Yayın | Kumanda (D-pad), Leanback |
 
 ## Özellikler
 
-- Canlı TV, gruplar, favoriler, son izlenenler; kumandayla kanal geçişi
-  (`CH+`/`CH-`, OSD kapalıyken D-pad ↑/↓) ve 2,5 sn kanal bandı.
+- Canlı TV, gruplar, favoriler, arşiv; kumandayla kanal geçişi (TV) ve 2,5 sn
+  kanal bandı.
 - Rehber (EPG): TV'de ızgara, telefonda "şimdi/sıradaki" listesi + detay.
-- Kütüphane (film/dizi), arama, profiller, ebeveyn kilidi.
-- Kayıt (Media3 + WorkManager), çoklu ekran (TV 4, telefon 2 kutu).
-- Görünüm: tema, yazı boyutu, saat biçimi, AFR, açılışta başlatma.
+- Film/dizi kütüphanesi, arama, kayıtlar, çoklu ekran (telefon 2, TV 4 kutu).
+- Karakter profilleri: her profilin kendi PIN'i ve yaş sınırı vardır; +18
+  içerik sınırı düşük profilde hiç görünmez. Ebeveyn kilidi her sürümde ücretsizdir.
+- Kaynak başına özel `User-Agent` ve `Referer` (bazı paneller varsayılanı kabul etmez).
 - Yedek al / geri yükle — yalnız görünüm ve profil adları; kaynaklar taşınmaz.
-- Mobil (GitHub kanalı): uygulama içinden güncelleme — GitHub sürümlerini
-  denetler, APK'yı SHA-256 ile doğrular ve sistem kurulum ekranına verir (sessiz
-  kurulum yok). Play kanalında bu bölüm yoktur.
+- Uygulama içi güncelleme: GitHub sürümlerini denetler, APK'yı SHA-256 ile
+  doğrular ve sistem kurulum ekranına verir. Sessiz kurulum yoktur.
 
 ## Derleme
 
 ```bash
 # Java 21 gerekir
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew \
-  :app:assembleRelease :mobile:assembleGithubRelease :mobile:bundlePlayRelease
+  :mobile:assembleRelease :app:assembleRelease
 ```
 
 Çıktılar:
 
+- `mobile/build/outputs/apk/release/mobile-release.apk` — telefon/tablet
 - `app/build/outputs/apk/release/app-release.apk` — TV, yan yükleme
-- `mobile/build/outputs/apk/github/release/mobile-github-release.apk` — telefon, GitHub kanalı
-- `mobile/build/outputs/bundle/playRelease/mobile-play-release.aab` — telefon, Play
 
-Telefon uygulaması `store` boyutunda iki çeşni üretir: `github` (uygulama içi
-güncelleme + `REQUEST_INSTALL_PACKAGES`) ve `play` (Play Billing, kendi APK'sını
-kurmez). Aynı paket adı ve aynı imza: iki kanal aynı uygulamadır, biri diğerinin
-yerine geçer.
-
-Release imzası `keystore.properties` varsa uygulanır (bkz.
-`keystore.properties.example`, anahtar üretimi `tools/make-keystore.sh`).
-Dosya yoksa APK imzasız derlenir.
+Çeşni yoktur; tek dağıtım kanalı bu deponun GitHub sürümleridir. Release imzası
+`keystore.properties` varsa uygulanır (bkz. `keystore.properties.example`, anahtar
+üretimi `tools/make-keystore.sh`). Dosya yoksa APK imzasız derlenir ve kurulum
+ekranı kabul etmez.
 
 ## Yayınlama
 
-GitHub kanalı (telefonda uygulama içi güncelleme bu sürümleri okur):
-
 ```bash
-mkdir -p ~/Downloads/zemberek
-cp mobile/build/outputs/apk/github/release/mobile-github-release.apk \
-   ~/Downloads/zemberek/Zemberek-Mobil-0.2.0-release.apk
-cd ~/Downloads/zemberek && sha256sum Zemberek-Mobil-0.2.0-release.apk > SHA256SUMS.txt
+mkdir -p /tmp/siyah-sancak
+cp mobile/build/outputs/apk/release/mobile-release.apk \
+   /tmp/siyah-sancak/SiyahSancak-1.0.apk
+cd /tmp/siyah-sancak && sha256sum SiyahSancak-1.0.apk > SHA256SUMS.txt
 ```
 
-GitHub sürümüne ikisi birlikte konur; `SHA256SUMS.txt` uygulama içindeki indirme
-doğrulmasının okuduğu dosyadır. Play kanalı için AAB Console'a yüklenir; mağaza
-metinleri ve gizlilik politikası `docs/store/` altındadır.
+GitHub sürümüne ikisi birlikte konur. `SHA256SUMS.txt` uygulama içindeki indirme
+doğrulmasının okuduğu dosyadır; adı ve APK adı sabittir
+(`SiyahSancak-<sürüm>.apk` — bkz. `core/update/ReleaseJson.kt`).
 
 ## Test
 
@@ -78,43 +68,51 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew test
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :mobile:lintVitalRelease
 ```
 
-`0.1.1` durumu: 441 test çalıştırması (debug + release + JVM), 0 hata. Cihaz turları Android 15 TV
-emülatöründe (D-pad) ve Pixel 6 profilinde (dokunma) yapıldı.
+Oynatıcının cihaz testi gerçek bir akış ister; adres verilmezse test atlanır:
+
+```bash
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :core:player:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.hlsUrl="http://<kaynak>/index.m3u8"
+```
+
+Sahte panel/fixture deposu kaldırıldı: cihaz turları gerçek kaynak bilgisiyle
+yapılır. Depoda hiçbir kaynak adresi, kullanıcı adı veya parola bulunmaz.
 
 ## Modüller
 
 | Modül | İçerik |
 |---|---|
+| `mobile` | Telefon kabuğu: `MobileMainActivity`, `MobileNavHost`, güncelleme akışı |
 | `app` | TV kabuğu: `MainActivity`, `NovaNavHost`, Leanback manifesti |
-| `mobile` | Telefon kabuğu: `MobileMainActivity`, `MobileNavHost` |
 | `app-common` | Ortak rotalar, Room, senkron, oynatma, kayıt, yedek, grafik |
 | `core/*` | Veri, kaynak istemcileri (Xtream/M3U/Stalker), ayarlar, EPG, güncelleme |
 | `feature/*` | Canlı, EPG, kütüphane, oynatıcı, kayıt, çoklu ekran, ayarlar |
 | `ui` | `NovaWindow` (Compact/Medium/Expanded), `NovaScaffold`, tema, bileşenler |
 
-Pencere sınıfı genişliğe göredir. Mobil kabuk en fazla `Medium`'da kalır:
-TV gövdeleri tv-material `ClickableSurface` kullanır ve yalnız kumanda
-Enter'ını işler. `Expanded` televizyonun düzenidir.
+Pencere sınıfı genişliğe göredir. Mobil kabuk en fazla `Medium`'da kalır: TV
+gödeleri tv-material `ClickableSurface` kullanır ve yalnız kumanda Enter'ını
+işler. `Expanded` televizyonun düzenidir.
 
 ## Gizlilik
 
-Kimlik bilgileri ve şifre taşıyan liste adresleri cihazda şifreli depoda
-tutulur; günlüklere ve yedeğe yazılmaz. Depoda gerçek kaynak, kullanıcı adı
-veya parola yoktur; testlerde yalnız Demo/Mock değerler kullanılır.
+Kimlik bilgileri ve şifre taşıyan liste adresleri cihazda şifreli depoda tutulur;
+günlüklere ve yedeğe yazılmaz. Paneller çoğunlukla düz HTTP olduğu için cleartext
+açıktan izin verilir (`network_security_config`); kimlik bilgileri yalnız
+kullanıcının girdiği adrese gider. Uygulama hiçbir yere telemetri göndermez.
 
-## Belgeler
+## Simgeler
 
-- Spec (TV): `docs/superpowers/specs/2026-11-07-novatv-tvimate-parity-design.md`
-- Spec (mobil): `docs/superpowers/specs/2026-11-11-novatv-mobil-design.md`
-- Planlar: `docs/superpowers/plans/`
+- Telefon: `mobile/src/main/res/drawable/ic_sancak_*.xml` (adaptive) ve PNG
+  katmanları `python3 tools/brand/make_mobile_icons.py` ile üretilir.
+- TV: `python3 tools/brand/make_icons.py`.
 
 ## Bilinen sınırlar
 
-- Tablette 1066 dp (3 sütun, tam sayfa detay) düzeni henüz cihazda turlanmadı.
-- Mobil güncelleme yalnız imzalı sürümleri kurar; imza uyuşmazsa Android
-  `INSTALL_FAILED_UPDATE_INCOMPATIBLE` verir (aynı anahtar kullanılmalı).
-- Mobil kabuk için instrumented test yok; rota/geri davranışı birim testleri
-  ve cihaz turuyla korunuyor.
+- Tablette 1066 dp (3 sütun, tam sayfa detay) düzeni cihazda turlanmadı.
+- Mobil güncelleme yalnız aynı anahtarla imzalı sürümleri kurar; imza
+  uyuşmazsa Android `INSTALL_FAILED_UPDATE_INCOMPATIBLE` verir.
+- Mobil kabuk için instrumented test yok; rota/geri davranışı birim testleri ve
+  cihaz turuyla korunuyor.
 - Film oynatıcısından dönüş kütüphaneye iner (detay ekran durumunda).
 - Kayıt silme onaysızdır (TV paritesi).
 

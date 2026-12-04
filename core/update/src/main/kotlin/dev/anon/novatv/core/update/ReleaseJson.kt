@@ -7,9 +7,9 @@ import org.json.JSONObject
  *
  * Yalnız mobil uygulamanın varlığı aranır: aynı sürümde TV APK'sı da
  * yayınlanır, yanlış dosyayı indirmek kurulumu bozar. Önek markayla birlikte
- * değişti (`Zemberek-Mobil-`); eski `NovaTV-Mobil-*` sürümleri bilinçli olarak
- * güncelleme sayılmaz — mobil paket adı da değiştiği için eski APK bu cihaza
- * kurulamaz.
+ * değişti (`SiyahSancak-`); `Zemberek-Mobil-*` ve `NovaTV-Mobil-*` sürümleri
+ * bilinçli olarak güncelleme sayılmaz — mobil paket adı da değiştiği için o
+ * APK'lar bu cihaza kurulamaz.
  */
 object ReleaseJson {
 
@@ -28,7 +28,7 @@ object ReleaseJson {
                 val asset = assets.optJSONObject(index) ?: continue
                 val name = asset.optString("name")
                 when {
-                    name.startsWith("Zemberek-Mobil-") && name.endsWith(".apk") -> {
+                    name.startsWith("SiyahSancak-") && name.endsWith(".apk") -> {
                         if (apkName == null) {
                             apkName = name
                             apkUrl = asset.optString("browser_download_url")

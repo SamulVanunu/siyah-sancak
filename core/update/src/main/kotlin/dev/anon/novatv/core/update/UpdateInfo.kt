@@ -1,7 +1,7 @@
 package dev.anon.novatv.core.update
 
 /** GitHub "en son sürüm" uç noktası: uygulama yalnız buradan güncelleme arar. */
-const val GITHUB_LATEST = "https://api.github.com/repos/SamulVanunu/novatv/releases/latest"
+const val GITHUB_LATEST = "https://api.github.com/repos/SamulVanunu/siyah-sancak/releases/latest"
 
 /**
  * Bir GitHub sürümünden mobil uygulamaya ait varlıklar.

@@ -35,6 +35,9 @@ dependencies {
     implementation(project(":ui"))
     implementation(project(":core:model"))
     implementation(project(":core:sync"))
+    // Varsayılan `User-Agent` tek yerden okunur: form ipucu ile
+    // istemcinin gönderdiği değer ayrılamaz.
+    implementation(project(":core:network"))
     implementation(project(":core:settings"))
     implementation(project(":core:source"))
 

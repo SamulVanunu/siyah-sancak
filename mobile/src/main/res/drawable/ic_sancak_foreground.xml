@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Siyah Sancak telefon simgesi: çelik mühür.
+
+  Üstte 30° boşluk bırakan kırık halka ve ortada tek dolu elmas. 108 birimlik
+  adaptive icon tuvalinde halkanın dış yarıçapı 28,75 birim; güvenli daire
+  (r=33) içinde kalır, hiçbir başlatıcının kesiminde kaybolmaz. Bayrak veya arma
+  çizilmez: tek geometrik işaret.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Kırık mühür halkası -->
+    <path
+        android:pathData="M60.73,28.89 A26,26 0 1 1 47.27,28.89"
+        android:strokeColor="#E9E7E2"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round" />
+
+    <!-- Mührün çekirdeği: tek dolu elmas -->
+    <path
+        android:pathData="M54,45 L63,54 L54,63 L45,54 Z"
+        android:fillColor="#E9E7E2" />
+</vector>

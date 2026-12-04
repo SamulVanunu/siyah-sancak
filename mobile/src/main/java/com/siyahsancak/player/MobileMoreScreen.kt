@@ -1,4 +1,4 @@
-package com.zemberek.player
+package com.siyahsancak.player
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +112,7 @@ fun MobileMoreScreen(
                 message?.let { text ->
                     Text(
                         text = text,
-                        style = NovaType.Small.copy(color = NovaColors.Accent),
+                        style = NovaType.Small.copy(color = NovaColors.AccentText),
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .testTag("more-message"),
@@ -152,7 +152,7 @@ private fun MoreRow(
 ) {
     NovaTapSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(3.dp),
         containerColor = NovaColors.Surface,
         contentColor = NovaColors.Text,
         focusedContainerColor = NovaColors.SurfaceHigh,

@@ -21,18 +21,18 @@ val keystoreProperties = Properties().apply {
 val hasReleaseSigning = keystoreProperties.getProperty("storeFile").isNullOrBlank().not()
 
 android {
-    namespace = "com.zemberek.player"
+    namespace = "com.siyahsancak.player"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.zemberek.player"
+        applicationId = "com.siyahsancak.player"
         minSdk = 23
-        // Play 31.08.2026'dan sonra yeni uygulamalarda Android 16 (API 36) istiyor;
-        // 35 ile yapılan gönderim reddedilir. TV (`:app`) Play'e çıkmadığı için 35'te
-        // kalıyor — orada eşik API 34.
+        // Platform hedefi güncel tutulur: yeni Android sürümlerinin arka plan
+        // kısıtlarına uymayan sürüm zamanla çalışmaz hâle gelir.
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.0"
+        // Yeni marka, yeni paket: sürüm sayacı baştan başlar.
+        versionCode = 1
+        versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

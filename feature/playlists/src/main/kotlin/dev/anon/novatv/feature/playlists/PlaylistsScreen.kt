@@ -181,7 +181,7 @@ private fun TvPlaylists(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     androidx.compose.material3.CircularProgressIndicator(
-                        color = NovaColors.Accent,
+                        color = NovaColors.AccentText,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(16.dp),
                     )
@@ -253,7 +253,7 @@ private fun PlaylistRow(
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(3.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -325,7 +325,7 @@ private fun SourceMark(type: PlaylistType, active: Boolean) {
     Box(
         modifier = Modifier
             .size(54.dp)
-            .background(color.copy(alpha = 0.11f), RoundedCornerShape(12.dp)),
+            .background(color.copy(alpha = 0.11f), RoundedCornerShape(3.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Text(

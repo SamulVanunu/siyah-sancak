@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- :app-common'taki "NovaTV" etiketini telefon uygulaması için ezer. -->
-    <string name="app_name">Zemberek</string>
+    <!-- :app-common'taki TV adı "Yayın"ı telefon uygulaması için ezer. -->
+    <string name="app_name">Siyah Sancak</string>
 </resources>

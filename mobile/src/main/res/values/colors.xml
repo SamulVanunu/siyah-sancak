@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Telefon simgesinin zemini: mürekkep. TV simgesi kırmızı zeminde kalır. -->
-    <color name="launcher_ink">#0C0C0D</color>
+    <!-- Telefon simgesinin zemini: Karargâh mürekkebi. TV simgesi kırmızı kalır. -->
+    <color name="launcher_ink">#FF08080A</color>
 </resources>

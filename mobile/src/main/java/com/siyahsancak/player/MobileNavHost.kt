@@ -1,4 +1,4 @@
-package com.zemberek.player
+package com.siyahsancak.player
 
 import android.app.Activity
 import android.app.Application
@@ -1017,7 +1017,7 @@ private fun SourceOnboardingGate(
             message?.let { text ->
                 Text(
                     text = text,
-                    style = NovaType.Small.copy(color = NovaColors.Accent),
+                    style = NovaType.Small.copy(color = NovaColors.AccentText),
                     modifier = Modifier.testTag("onboarding-message"),
                 )
             }

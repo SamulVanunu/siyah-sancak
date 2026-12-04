@@ -1,4 +1,4 @@
-package com.zemberek.player
+package com.siyahsancak.player
 
 import dev.anon.novatv.app.common.Routes
 import dev.anon.novatv.core.model.Playlist

@@ -51,7 +51,7 @@ import dev.anon.novatv.ui.theme.NovaType
  * Kart üstte ad/işaret/rozetler ve arındırılmış adresi taşır; altta düzenleme
  * eylemleri her zaman görünür, en az 48 dp dokunma hedefleridir — odakta
  * beliren küçük düğmeler yok. Her kart en az 64 dp yüksek. İlk odak
- * istenmez: krem odak dolgusu yalnız kumanda odağında görünür.
+ * istenmez: kemik odak dolgusu yalnız kumanda odağında görünür.
  *
  * `open-playlists` etiketi TV'de kalır; kompakt yol onu tekrar çizmez.
  */
@@ -109,7 +109,7 @@ internal fun CompactPlaylists(
                             horizontalArrangement = Arrangement.spacedBy(spacing.gap),
                         ) {
                             androidx.compose.material3.CircularProgressIndicator(
-                                color = NovaColors.Accent,
+                                color = NovaColors.AccentText,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -183,7 +183,7 @@ private fun CompactPlaylistCard(
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(3.dp)
     val safeUrl = redactUrl(playlist.baseUrl)
 
     Column(
@@ -316,7 +316,7 @@ private fun CompactSourceMark(type: PlaylistType, active: Boolean) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .background(color.copy(alpha = 0.11f), RoundedCornerShape(10.dp)),
+            .background(color.copy(alpha = 0.11f), RoundedCornerShape(3.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = type.name.first().toString(), style = NovaType.Title.copy(color = color))
@@ -392,7 +392,7 @@ internal fun CompactDeleteConfirmDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NovaColors.SurfaceHigh, RoundedCornerShape(16.dp))
+                .background(NovaColors.SurfaceHigh, RoundedCornerShape(3.dp))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

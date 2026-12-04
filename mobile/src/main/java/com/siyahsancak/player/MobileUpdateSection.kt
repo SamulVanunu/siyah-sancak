@@ -1,4 +1,4 @@
-package com.zemberek.player
+package com.siyahsancak.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +38,7 @@ internal fun MobileUpdateSection(
     onInstall: () -> Unit,
 ) {
     Section("Güncelleme") {
-        val shape = RoundedCornerShape(10.dp)
+        val shape = RoundedCornerShape(3.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

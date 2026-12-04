@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NovaTV</string>
-    <string name="home_title">NovaTV</string>
-    <string name="home_subtitle">Kaynak eklemek için Ayarlar</string>
-    <string name="open_player">Oynatıcıyı aç</string>
+    <!-- TV uygulamasının başlatıcı adı. Telefon kendi adını taşır
+         (mobile/values/strings.xml). -->
+    <string name="app_name">Yayın</string>
 </resources>

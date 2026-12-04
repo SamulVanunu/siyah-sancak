@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Telefon simgesi TV'ninkinden ayrılır: uygulama adı Zemberek, TV'de "Yayın".
-  Kaynak adları :app-common ile aynı olduğu için bu modüldekiler kazanır.
+  Telefon simgesi: Karargâh mürekkebi üstünde çelik mühür. Kaynak adları
+  :app-common ile aynı olduğu için bu modüldekiler kazanır.
 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/launcher_ink" />
-    <foreground android:drawable="@drawable/ic_zemberek_foreground" />
-    <monochrome android:drawable="@drawable/ic_zemberek_monochrome" />
+    <foreground android:drawable="@drawable/ic_sancak_foreground" />
+    <monochrome android:drawable="@drawable/ic_sancak_monochrome" />
 </adaptive-icon>

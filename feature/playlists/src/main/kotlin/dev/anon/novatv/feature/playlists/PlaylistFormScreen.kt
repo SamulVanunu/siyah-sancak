@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.core.model.PlaylistType
 import dev.anon.novatv.ui.component.NovaBackground
 import dev.anon.novatv.ui.component.NovaBadge
@@ -229,7 +230,7 @@ private fun TvPlaylistForm(
                                         value = state.userAgent,
                                         onValueChange = onUserAgent,
                                         label = "User-Agent (isteğe bağlı)",
-                                        placeholder = "Varsayılan: Zemberek",
+                                        placeholder = "Varsayılan: ${NovaHttp.DEFAULT_USER_AGENT}",
                                         testTag = "field-user-agent",
                                     )
                                     FormField(
@@ -352,8 +353,8 @@ private fun FormSection(
 ) {
     Column(
         modifier = modifier
-            .background(NovaColors.Surface, RoundedCornerShape(14.dp))
-            .border(1.dp, NovaColors.Border.copy(alpha = 0.75f), RoundedCornerShape(14.dp))
+            .background(NovaColors.Surface, RoundedCornerShape(3.dp))
+            .border(1.dp, NovaColors.Border.copy(alpha = 0.75f), RoundedCornerShape(3.dp))
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -365,7 +366,7 @@ private fun FormSection(
 @Composable
 private fun Note(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("·", style = NovaType.Small.copy(color = NovaColors.Accent))
+        Text("·", style = NovaType.Small.copy(color = NovaColors.AccentText))
         Text(text, style = NovaType.Small.copy(color = NovaColors.TextMuted))
     }
 }
@@ -389,7 +390,7 @@ private fun FormField(
                 { Text(placeholder, style = NovaType.Small) }
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(3.dp),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             colors = novaTextFieldColors(),

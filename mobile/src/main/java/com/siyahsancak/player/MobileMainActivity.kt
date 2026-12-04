@@ -1,4 +1,4 @@
-package com.zemberek.player
+package com.siyahsancak.player
 
 import android.content.res.Configuration
 import android.os.Build
@@ -43,7 +43,7 @@ class MobileMainActivity : ComponentActivity() {
                 dark = appearance.dark,
                 typeScale = appearance.typeScale,
             ) {
-                // Açık temada sistem çubuğu ikonları beyaz kalıyordu; krem
+                // Açık temada sistem çubuğu ikonları beyaz kalıyordu; kemik
                 // zeminde saat/pil okunmuyordu (cihazda görüldü). İkon rengi
                 // temayla birlikte değişir; gezinme çubuğu da aynı kuralı izler.
                 SideEffect {

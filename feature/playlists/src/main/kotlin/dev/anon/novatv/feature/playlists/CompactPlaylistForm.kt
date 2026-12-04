@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.core.model.PlaylistType
 import dev.anon.novatv.ui.component.NovaBackground
 import dev.anon.novatv.ui.component.NovaBadge
@@ -160,7 +161,7 @@ internal fun CompactPlaylistForm(
                             value = state.userAgent,
                             onValueChange = onUserAgent,
                             label = "User-Agent (isteğe bağlı)",
-                            placeholder = "Varsayılan: Zemberek",
+                            placeholder = "Varsayılan: ${NovaHttp.DEFAULT_USER_AGENT}",
                             testTag = "field-user-agent",
                         )
                         CompactFormField(
@@ -305,7 +306,7 @@ private fun CompactTypeSelector(type: PlaylistType, onType: (PlaylistType) -> Un
 /** Kart yüzeyi: TV `FormSection` ile aynı çerçeve, kompakt dolgu. */
 @Composable
 private fun CompactFormSection(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(3.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -340,7 +341,7 @@ private fun CompactFormField(
                 { Text(placeholder, style = NovaType.Small) }
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(3.dp),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             colors = novaTextFieldColors(),
@@ -357,7 +358,7 @@ private fun CompactFormField(
 @Composable
 private fun CompactNote(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text("·", style = NovaType.Small.copy(color = NovaColors.Accent))
+        Text("·", style = NovaType.Small.copy(color = NovaColors.AccentText))
         Text(text, style = NovaType.Small.copy(color = NovaColors.TextMuted))
     }
 }
