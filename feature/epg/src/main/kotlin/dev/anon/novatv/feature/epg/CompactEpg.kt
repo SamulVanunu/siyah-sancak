@@ -290,7 +290,7 @@ private fun CompactChannelRow(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .testTag("epg-row-${row.channel.id}"),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(3.dp),
         containerColor = NovaColors.Surface.copy(alpha = ROW_SURFACE_ALPHA),
         contentColor = NovaColors.Text,
         focusedContainerColor = NovaColors.Focus,
@@ -543,7 +543,7 @@ private fun CompactCurrentBlock(
     NovaTapSurface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(3.dp),
         containerColor = NovaColors.Surface.copy(alpha = ROW_SURFACE_ALPHA),
         contentColor = NovaColors.Text,
         focusedContainerColor = NovaColors.Focus,
@@ -594,7 +594,7 @@ private fun CompactProgramRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(3.dp),
         containerColor = if (selected) {
             NovaColors.SurfaceHigh
         } else {
@@ -702,7 +702,7 @@ private fun CompactActions(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun CompactChannelLogo(name: String, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     Box(
         modifier = modifier
             .background(NovaColors.SurfaceHigh, shape)

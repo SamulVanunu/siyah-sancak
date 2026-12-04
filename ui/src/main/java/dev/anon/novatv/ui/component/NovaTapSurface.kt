@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
  * açık bir `focusable` eklenir — öğe D-pad sırasında odak durağı olarak kalır,
  * etkinleştirmeyi yine `clickable` reddeder ve erişilebilirlik "devre dışı"
  * der. İkisi asla birlikte eklenmez, yani tek odak düğümü ve tek odak olayı
- * vardır. Dokunmak odak **vermez**: krem odak dolgusu yalnız gerçek D-pad
+ * vardır. Dokunmak odak **vermez**: kemik odak dolgusu yalnız gerçek D-pad
  * odağında görünür; devre dışı öğe renk, çerçeve ve ölçekte `!enabled`
  * dalında takılı kalır, odak dolgusu almaz.
  *
@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
  * (`contentColor`) içeriğe [NovaTapState] ile döner: tv-material'ın `Text`
  * rengi stil üzerinden alır, bu yüzden içerik kendi yazı rengini bu state'ten
  * okur (tek renk mekanizması, ikinci bir CompositionLocal yok). Ripple yok —
- * kimlik mürekkep ve kremden ibaret.
+ * kimlik mürekkep ve kemikden ibaret.
  */
 @Composable
 fun NovaTapSurface(

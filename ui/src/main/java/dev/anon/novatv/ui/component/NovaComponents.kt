@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -84,7 +83,7 @@ fun NovaRule(modifier: Modifier = Modifier, color: Color = NovaColors.Border.cop
 /**
  * Araç çubuğu ve diyalog düğmesi. TV'de dolgu yerine çerçeve kullanır.
  *
- * Odak her zaman temanın tersi: krem dolgu + mürekkep yazı. Kırmızı dolgu
+ * Odak her zaman temanın tersi: kemik dolgu + mürekkep yazı. Kırmızı dolgu
  * yok — kırmızı yalnızca birincil eylemde ince bir halka olarak kalır, böylece
  * ekranın en parlak şeyi hep "neredesin" sorusunun cevabı olur.
  */
@@ -105,7 +104,7 @@ fun NovaPill(
     enabled: Boolean = true,
     testTag: String? = null,
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(3.dp)
     val idleContainer = when {
         !enabled -> Color.Transparent
         filled && selected -> NovaColors.Focus
@@ -183,7 +182,7 @@ fun NovaBadge(
         modifier = modifier
             .background(
                 color = if (filled) color.copy(alpha = 0.14f) else Color.Transparent,
-                shape = CircleShape,
+                shape = RoundedCornerShape(3.dp),
             )
             .then(
                 if (filled) Modifier.padding(horizontal = 9.dp, vertical = 3.dp) else Modifier,
@@ -206,8 +205,8 @@ fun NovaPanel(
     Column(
         modifier = modifier
             .width(width)
-            .background(NovaColors.SurfaceHigh, RoundedCornerShape(16.dp))
-            .border(1.dp, NovaColors.BorderStrong.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+            .background(NovaColors.SurfaceHigh, RoundedCornerShape(3.dp))
+            .border(1.dp, NovaColors.BorderStrong.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
             .padding(26.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

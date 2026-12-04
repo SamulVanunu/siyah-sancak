@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- TV simgesinin zemini; telefon simgesi kendi mürekkebinde (mobile/colors.xml). -->
     <color name="launcher_red">#E8322A</color>
-    <color name="window_ink">#0C0C0D</color>
+    <!-- Pencere zemini NovaColors.Background ile aynı: ilk kare ile Compose arasında
+         renk sıçraması olmasın. -->
+    <color name="window_ink">#FF08080A</color>
 </resources>

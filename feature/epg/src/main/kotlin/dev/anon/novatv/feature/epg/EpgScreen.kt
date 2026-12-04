@@ -446,7 +446,7 @@ private fun ChannelCell(channel: Channel, hasPrograms: Boolean, modifier: Modifi
             if (channel.hasArchive) {
                 NovaBadge(
                     text = if (channel.archiveDays > 0) "ARŞİV ${channel.archiveDays}G" else "ARŞİV",
-                    color = NovaColors.Accent,
+                    color = NovaColors.AccentText,
                 )
             }
         }
@@ -463,7 +463,7 @@ private fun ProgramBlock(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(2.dp)
     val container = when {
         current -> NovaColors.Accent.copy(alpha = 0.16f)
         past -> NovaColors.Surface.copy(alpha = 0.55f)
@@ -504,7 +504,7 @@ private fun ProgramBlock(
                 style = NovaType.Body.copy(
                     fontSize = 13.sp,
                     lineHeight = 16.sp,
-                    // Renk yüzeyden gelsin: odakta krem dolgu üstüne mürekkep.
+                    // Renk yüzeyden gelsin: odakta kemik dolgu üstüne mürekkep.
                     color = Color.Unspecified,
                 ),
                 maxLines = 1,

@@ -59,7 +59,7 @@ fun ChannelRow(
     LaunchedEffect(autoFocus) {
         if (autoFocus) runCatching { focusRequester.requestFocus() }
     }
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(2.dp)
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -113,7 +113,7 @@ fun ChannelRow(
                         channel.number?.let { number ->
                             Text(
                                 text = "#$number",
-                                style = NovaType.Number.copy(color = NovaColors.Accent.copy(alpha = 0.8f)),
+                                style = NovaType.Number.copy(color = NovaColors.AccentText.copy(alpha = 0.8f)),
                             )
                             Box(
                                 modifier = Modifier
@@ -137,7 +137,7 @@ fun ChannelRow(
                     Text(
                         text = "★",
                         fontSize = 16.sp,
-                        color = NovaColors.Accent,
+                        color = NovaColors.AccentText,
                     )
                 }
             }
@@ -168,7 +168,7 @@ fun ChannelCard(
     LaunchedEffect(autoFocus) {
         if (autoFocus) runCatching { focusRequester.requestFocus() }
     }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -208,7 +208,7 @@ fun ChannelCard(
                 ChannelLogo(url = channel.logoUrl, name = channel.name, modifier = Modifier.size(40.dp))
                 Spacer(Modifier.weight(1f))
                 if (favorite) {
-                    Text(text = "★", fontSize = 15.sp, color = NovaColors.Accent)
+                    Text(text = "★", fontSize = 15.sp, color = NovaColors.AccentText)
                     Spacer(Modifier.width(8.dp))
                 }
                 channel.number?.let { number ->
@@ -247,7 +247,7 @@ fun ChannelLogo(
     modifier: Modifier = Modifier,
     fallbackLabel: String? = null,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     val base = modifier
         .clip(shape)
         .background(NovaColors.SurfaceHigh)

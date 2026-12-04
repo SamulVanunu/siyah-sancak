@@ -128,7 +128,7 @@ internal fun CompactSearch(
                         Text("Yazmaya başlayın", style = NovaType.Body.copy(color = NovaColors.TextDim))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(3.dp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Search,
@@ -218,7 +218,7 @@ private fun CompactFilterPill(
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun CompactSearchRow(hit: SearchHit, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     NovaTapSurface(
         onClick = onClick,
         shape = shape,

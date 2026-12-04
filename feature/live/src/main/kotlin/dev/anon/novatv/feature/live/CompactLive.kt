@@ -66,7 +66,7 @@ import dev.anon.novatv.ui.theme.novaTextFieldColors
  *
  * Yukarıdan aşağıya: başlık ve liste/ızgara düğmesi, tam genişlik arama,
  * yatay grup çipleri, sonra kanal listesi ya da ızgara. Dokunma odaklıdır:
- * ilk odak istenmez, `autoFocus` yoktur; krem odak dolgusu yalnız kumanda
+ * ilk odak istenmez, `autoFocus` yoktur; kemik odak dolgusu yalnız kumanda
  * odağında görünür.
  *
  * Eylem yüzeyi TV'nin uzun basışla açtığı diyaloğun aynısıdır (aynı model):
@@ -131,7 +131,7 @@ internal fun CompactLive(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        CircularProgressIndicator(color = NovaColors.Accent)
+                        CircularProgressIndicator(color = NovaColors.AccentText)
                         Text(
                             text = "Kanallar yükleniyor",
                             style = NovaType.Small.copy(color = NovaColors.TextMuted),
@@ -345,7 +345,7 @@ private fun CompactHeader(
                 onValueChange = onQueryChange,
                 placeholder = { Text("Ara", style = NovaType.Body.copy(color = NovaColors.TextDim)) },
                 singleLine = true,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(3.dp),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Search,
@@ -363,7 +363,7 @@ private fun CompactHeader(
 
 /**
  * Yatay kaydırılan grup çipleri: "Tümü", son izlenenler, gruplar, en sonda
- * favoriler. Seçili çip krem dolgu (odak diliyle aynı) taşır.
+ * favoriler. Seçili çip kemik dolgu (odak diliyle aynı) taşır.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -431,7 +431,7 @@ private fun CompactChannelRow(
     }
     val now = nowNext?.now
     val next = nowNext?.next
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(2.dp)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -591,7 +591,7 @@ private fun CompactChannelCard(
     onClick: () -> Unit,
     onFocused: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(3.dp)
     NovaTapSurface(
         onClick = onClick,
         shape = shape,
@@ -625,7 +625,7 @@ private fun CompactChannelCard(
                 )
                 Spacer(Modifier.weight(1f))
                 if (favorite) {
-                    Text(text = "★", fontSize = 15.sp, color = NovaColors.Accent)
+                    Text(text = "★", fontSize = 15.sp, color = NovaColors.AccentText)
                     Spacer(Modifier.width(8.dp))
                 }
                 channel.number?.let { number ->
@@ -662,7 +662,7 @@ private fun CompactGlyphButton(
 ) {
     NovaTapSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(3.dp),
         containerColor = Color.Transparent,
         contentColor = tint,
         focusedContainerColor = NovaColors.Focus,

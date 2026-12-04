@@ -341,7 +341,7 @@ private fun TvSettings(
                 state.message?.let { message ->
                     Text(
                         text = message,
-                        style = NovaType.Body.copy(fontSize = 15.sp, color = NovaColors.Accent),
+                        style = NovaType.Body.copy(fontSize = 15.sp, color = NovaColors.AccentText),
                         modifier = Modifier.testTag("settings-message"),
                     )
                 }

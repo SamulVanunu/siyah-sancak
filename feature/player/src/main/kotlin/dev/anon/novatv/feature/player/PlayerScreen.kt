@@ -229,8 +229,8 @@ fun PlayerScreen(
 internal fun ChannelBanner(channel: Channel, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
-            .background(NovaColors.Background.copy(alpha = 0.92f), RoundedCornerShape(10.dp))
-            .border(1.dp, NovaColors.Border, RoundedCornerShape(10.dp))
+            .background(NovaColors.Background.copy(alpha = 0.92f), RoundedCornerShape(3.dp))
+            .border(1.dp, NovaColors.Border, RoundedCornerShape(3.dp))
             .padding(horizontal = 18.dp, vertical = 12.dp)
             .testTag("player-zap"),
         verticalAlignment = Alignment.CenterVertically,
@@ -257,7 +257,7 @@ internal fun ChannelBanner(channel: Channel, modifier: Modifier = Modifier) {
             )
             Text(
                 text = "CANLI",
-                style = NovaType.Label.copy(color = NovaColors.Accent),
+                style = NovaType.Label.copy(color = NovaColors.AccentText),
                 maxLines = 1,
             )
         }
@@ -276,7 +276,7 @@ internal fun NoticeBanner(message: String, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("i", style = NovaType.Title.copy(color = NovaColors.Accent))
+        Text("i", style = NovaType.Title.copy(color = NovaColors.AccentText))
         Text(message, style = NovaType.Small.copy(color = NovaColors.TextMuted))
     }
 }

@@ -312,7 +312,7 @@ private fun ExpandedLibrary(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = NovaColors.Accent)
+                    CircularProgressIndicator(color = NovaColors.AccentText)
                 }
 
                 current.itemCount == 0 -> EmptyLibrary(
@@ -361,7 +361,7 @@ private fun ExpandedLibrary(
             state.message?.takeIf { current.itemCount > 0 }?.let { message ->
                 Text(
                     text = message,
-                    style = NovaType.Small.copy(color = NovaColors.Accent),
+                    style = NovaType.Small.copy(color = NovaColors.AccentText),
                     modifier = Modifier.padding(top = 6.dp).testTag("library-message"),
                 )
             }
@@ -435,7 +435,7 @@ private fun LibraryHeader(
                 onValueChange = onQueryChange,
                 placeholder = { Text("Ara", style = NovaType.Body.copy(color = NovaColors.TextDim)) },
                 singleLine = true,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(3.dp),
                 colors = novaTextFieldColors(),
                 modifier = Modifier
                     .width(170.dp)
@@ -457,7 +457,7 @@ fun PosterCard(
     modifier: Modifier = Modifier,
     aspect: Float = 2f / 3f,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
@@ -487,12 +487,12 @@ fun PosterCard(
         modifier = modifier,
     ) {
         Column(modifier = Modifier.padding(7.dp)) {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(7.dp))) {
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(2.dp))) {
                 PosterImage(imageUrl = imageUrl, title = title)
                 if (favorite) {
                     NovaBadge(
                         text = "★",
-                        color = NovaColors.Accent,
+                        color = NovaColors.AccentText,
                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                     )
                 }
@@ -517,7 +517,7 @@ fun PosterCard(
 
 @Composable
 fun PosterImage(imageUrl: String?, title: String, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(7.dp)
+    val shape = RoundedCornerShape(2.dp)
     val base = modifier
         .fillMaxSize()
         .clip(shape)
@@ -559,7 +559,7 @@ fun PosterImage(imageUrl: String?, title: String, modifier: Modifier = Modifier)
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ContinueCard(item: ContinueItem, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = shape),
@@ -588,7 +588,7 @@ private fun ContinueCard(item: ContinueItem, onClick: () -> Unit) {
         scale = ClickableSurfaceDefaults.scale(1f, 1.03f, 0.98f),
     ) {
         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.width(96.dp).height(58.dp).clip(RoundedCornerShape(6.dp))) {
+            Box(modifier = Modifier.width(96.dp).height(58.dp).clip(RoundedCornerShape(2.dp))) {
                 PosterImage(imageUrl = item.imageUrl, title = item.title)
             }
             Spacer(Modifier.width(10.dp))
@@ -676,7 +676,7 @@ private fun MovieDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         movie.year?.let { NovaBadge(text = it.toString(), color = NovaColors.TextMuted) }
                         movie.rating?.let {
-                            NovaBadge(text = "★ %.1f".format(it), color = NovaColors.Accent)
+                            NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
                         }
                         movie.durationMin?.let {
                             NovaBadge(text = "$it dk", color = NovaColors.TextMuted)

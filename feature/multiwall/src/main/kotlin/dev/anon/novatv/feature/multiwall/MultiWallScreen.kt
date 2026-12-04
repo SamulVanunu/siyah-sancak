@@ -287,7 +287,7 @@ private fun Pane(
     val channel = state.panes.getOrNull(index)
     val stream = state.streamOf(index)
     val focused = state.focused == index
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
 
     Surface(
         onClick = {
@@ -344,7 +344,7 @@ private fun Pane(
                 if (focused) {
                     Text(
                         text = if (channel == null) "Kanal seç" else "Ses açık",
-                        style = NovaType.Number.copy(fontSize = 11.sp, color = NovaColors.Accent),
+                        style = NovaType.Number.copy(fontSize = 11.sp, color = NovaColors.AccentText),
                     )
                 }
             }
@@ -359,7 +359,7 @@ private fun Pane(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
-                        .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(50)),
+                        .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(3.dp)),
                     testTag = "multiwall-clear-$index",
                 )
             }
@@ -399,7 +399,7 @@ private fun ChannelPickerDialog(
                         Text("Kanal ara", style = NovaType.Body.copy(color = NovaColors.TextDim))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(3.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     colors = novaTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().tvFieldNavigation(horizontal = true),

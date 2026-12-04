@@ -485,7 +485,7 @@ private fun VodProgress(
     }
 }
 
-/** Dokunmatik düğme: en az 48 dp yükseklik, çerçeve, odakta krem dolgu. */
+/** Dokunmatik düğme: en az 48 dp yükseklik, çerçeve, odakta kemik dolgu. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TouchButton(
@@ -495,7 +495,7 @@ private fun TouchButton(
     testTag: String? = null,
     accent: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     val idleContainer = if (accent) NovaColors.Accent.copy(alpha = 0.10f) else NovaColors.Surface.copy(alpha = 0.72f)
     val idleContent = if (accent) NovaColors.Accent else NovaColors.Text
     val idleBorder = if (accent) NovaColors.Accent.copy(alpha = 0.45f) else NovaColors.Border

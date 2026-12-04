@@ -156,7 +156,7 @@ internal fun CompactRecordings(
                 state.message?.let { message ->
                     Text(
                         text = message,
-                        style = NovaType.Small.copy(color = NovaColors.Accent),
+                        style = NovaType.Small.copy(color = NovaColors.AccentText),
                         modifier = Modifier.padding(top = spacing.gap).testTag("recordings-message"),
                     )
                 }
@@ -183,7 +183,7 @@ private fun CompactRecordingCard(
     val spacing = rememberNovaSpacing()
     val status = entry.statusValue
     val playable = status == RecordingStatus.DONE && entry.filePath != null
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(3.dp)
 
     Row(
         modifier = Modifier
@@ -202,7 +202,7 @@ private fun CompactRecordingCard(
                     .weight(1f)
                     .heightIn(min = 56.dp)
                     .testTag("recording-play-${entry.id}"),
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(2.dp),
                 pressedContainerColor = NovaColors.SurfacePressed,
                 pressedScale = 0.99f,
             ) {

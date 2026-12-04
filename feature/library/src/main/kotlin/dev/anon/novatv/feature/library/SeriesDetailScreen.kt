@@ -103,7 +103,7 @@ fun SeriesDetailScreen(
                             NovaBadge(text = it.toString(), color = NovaColors.TextMuted)
                         }
                         state.series?.rating?.let {
-                            NovaBadge(text = "★ %.1f".format(it), color = NovaColors.Accent)
+                            NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
                         }
                         if (state.episodes.isNotEmpty()) {
                             NovaBadge(
@@ -148,7 +148,7 @@ fun SeriesDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = NovaColors.Accent)
+                    CircularProgressIndicator(color = NovaColors.AccentText)
                 }
 
                 state.episodes.isEmpty() -> Box(
@@ -185,7 +185,7 @@ private fun EpisodeRow(episode: Episode, onClick: () -> Unit) {
     ) {
         Text(
             text = episode.number.toString().padStart(2, '0'),
-            style = NovaType.Number.copy(color = NovaColors.Accent),
+            style = NovaType.Number.copy(color = NovaColors.AccentText),
             modifier = Modifier.width(30.dp),
         )
         Column(modifier = Modifier.weight(1f)) {

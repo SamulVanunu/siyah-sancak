@@ -157,7 +157,7 @@ private fun TvRecordings(
             state.message?.let { message ->
                 Text(
                     text = message,
-                    style = NovaType.Small.copy(color = NovaColors.Accent),
+                    style = NovaType.Small.copy(color = NovaColors.AccentText),
                     modifier = Modifier.padding(top = 6.dp).testTag("recordings-message"),
                 )
             }
@@ -178,7 +178,7 @@ private fun RecordingRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NovaColors.Surface.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+            .background(NovaColors.Surface.copy(alpha = 0.65f), RoundedCornerShape(3.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

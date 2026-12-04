@@ -20,53 +20,72 @@ import androidx.tv.material3.lightColorScheme
 import dev.anon.novatv.ui.R
 
 /**
- * "Yayın" kimliği: mürekkep zemin, krem harf, tek sinyal kırmızısı.
+ * "Karargâh" kimliği: mürekkep zemin, kemik harf, tek sinyal kırmızısı.
  *
- * Kırmızı büyük yüzey doldurmaz; damga olarak yaşar — ikon, canlı/kayıt
- * işareti, rehberde şu anki program, birincil eylem. Ekranın en parlak şeyi
- * odaktır: krem dolgu + mürekkep yazı. Böylece kırmızı her göründüğünde
- * bir anlam taşır.
+ * Zemin neredeyse siyahtır ve renk taşımaz; yüzeyler arasında yalnız birkaç
+ * basamak vardır, ayrımı renk değil 1bp'lik çerçeve çizgisi yapar. Kırmızı
+ * büyük yüzey doldurmaz; damga olarak yaşar — ikon, canlı/kayıt işareti,
+ * rehberde şu anki program, birincil eylem. Ekranın en parlak şeyi odaktır:
+ * kemik dolgu + mürekkep yazı. Böylece kırmızı her göründüğünde anlam taşır.
  *
  * Renkler anlık durum (snapshot state): tema değişince tüm ekranlar yeniden
  * çizilir.
  */
 object NovaColors {
 
-    var Background by mutableStateOf(Color(0xFF0C0C0D))
+    var Background by mutableStateOf(Color(0xFF08080A))
         private set
-    var BackgroundRaised by mutableStateOf(Color(0xFF131314))
+    var BackgroundRaised by mutableStateOf(Color(0xFF101114))
         private set
-    var Surface by mutableStateOf(Color(0xFF191919))
+    var Surface by mutableStateOf(Color(0xFF15171B))
         private set
-    var SurfaceHigh by mutableStateOf(Color(0xFF212121))
+    var SurfaceHigh by mutableStateOf(Color(0xFF1C1F25))
         private set
-    var SurfacePressed by mutableStateOf(Color(0xFF2A2A2A))
+    var SurfacePressed by mutableStateOf(Color(0xFF24282F))
         private set
-    var Border by mutableStateOf(Color(0xFF2E2E2F))
+    var Border by mutableStateOf(Color(0xFF23262B))
         private set
-    var BorderStrong by mutableStateOf(Color(0xFF454546))
+    var BorderStrong by mutableStateOf(Color(0xFF3A3F47))
         private set
-    var Text by mutableStateOf(Color(0xFFF6F1E7))
+    var Text by mutableStateOf(Color(0xFFE9E7E2))
         private set
-    var TextMuted by mutableStateOf(Color(0xFFA5A29A))
+    var TextMuted by mutableStateOf(Color(0xFF9A9DA2))
         private set
-    var TextDim by mutableStateOf(Color(0xFF7D7A73))
-        private set
-
-    /** Sinyal kırmızısı: canlı, kayıt, şu an, birincil eylem. */
-    var Accent by mutableStateOf(Color(0xFFE8322A))
-        private set
-
-    /** Kırmızı zemin üstündeki yazı. */
-    var AccentInk by mutableStateOf(Color(0xFF14110D))
-        private set
-    var AccentSoft by mutableStateOf(Color(0x24E8322A))
+    /**
+     * En soluk yazı. #15171B yüzeyinde 4,5:1'in altında kalmasın diye bu
+     * kadarda durur: bölüm etiketi ve "216 kanal" gibi ikincil satırlar burada.
+     */
+    var TextDim by mutableStateOf(Color(0xFF84888E))
         private set
 
-    /** Odak: temanın tersi. Karanlıkta krem dolgu, açıkta mürekkep dolgu. */
-    var Focus by mutableStateOf(Color(0xFFF6F1E7))
+    /**
+     * Sinyal kırmızısı: canlı, kayıt, şu an, birincil eylem.
+     *
+     * Koyu bir kırmızıdır; küçük yazıda kemik zemine karşı kullanılmaz, o
+     * yazı `Text` ile yazılır ve kırmızı yalnız işaret/dolgu olarak kalır.
+     */
+    var Accent by mutableStateOf(Color(0xFFB3261E))
         private set
-    var FocusInk by mutableStateOf(Color(0xFF14110D))
+
+    /** Kırmızı dolgu üstündeki yazı: koyu kırmızı koyu yazı taşımayacak kadar koyu. */
+    var AccentInk by mutableStateOf(Color(0xFFF2F0EC))
+        private set
+    var AccentSoft by mutableStateOf(Color(0x24B3261E))
+        private set
+
+    /**
+     * Kırmızının yazı/işaret tonu: rozet yazısı, yıldız, ince halka.
+     *
+     * [Accent] dolgu ve çubuk rengidir; koyuluğu küçük yazıda 4,5:1'i
+     * bulmaz. Aynı hue'nin açığı burada durur, böylece kırmızı hâlâ tek renktir.
+     */
+    var AccentText by mutableStateOf(Color(0xFFEA6156))
+        private set
+
+    /** Odak: temanın tersi. Karanlıkta kemik dolgu, açıkta mürekkep dolgu. */
+    var Focus by mutableStateOf(Color(0xFFE9E7E2))
+        private set
+    var FocusInk by mutableStateOf(Color(0xFF0B0C0E))
         private set
 
     var Live by mutableStateOf(Color(0xFF4FBF7A))
@@ -91,7 +110,8 @@ object NovaColors {
         TextDim = palette.textDim
         Accent = palette.accent
         AccentInk = palette.accentInk
-        AccentSoft = palette.accent.copy(alpha = 0.14f)
+        AccentSoft = palette.accent.copy(alpha = 0.22f)
+        AccentText = palette.accentText
         Focus = palette.focus
         FocusInk = palette.focusInk
         Live = palette.live
@@ -112,6 +132,8 @@ object NovaColors {
         val textDim: Color,
         val accent: Color,
         val accentInk: Color,
+        /** Rozet yazısı/yıldız gibi küçük işaretler için açık ton. */
+        val accentText: Color,
         val focus: Color,
         val focusInk: Color,
         val live: Color,
@@ -120,51 +142,58 @@ object NovaColors {
     )
 
     private val DarkPalette = Palette(
-        background = Color(0xFF0C0C0D),
-        raised = Color(0xFF131314),
-        surface = Color(0xFF191919),
-        surfaceHigh = Color(0xFF212121),
-        surfacePressed = Color(0xFF2A2A2A),
-        border = Color(0xFF2E2E2F),
-        borderStrong = Color(0xFF454546),
-        text = Color(0xFFF6F1E7),
-        textMuted = Color(0xFFA5A29A),
-        textDim = Color(0xFF7D7A73),
-        accent = Color(0xFFE8322A),
-        accentInk = Color(0xFF14110D),
-        focus = Color(0xFFF6F1E7),
-        focusInk = Color(0xFF14110D),
+        background = Color(0xFF08080A),
+        raised = Color(0xFF101114),
+        surface = Color(0xFF15171B),
+        surfaceHigh = Color(0xFF1C1F25),
+        surfacePressed = Color(0xFF24282F),
+        border = Color(0xFF23262B),
+        borderStrong = Color(0xFF3A3F47),
+        text = Color(0xFFE9E7E2),
+        textMuted = Color(0xFF9A9DA2),
+        textDim = Color(0xFF84888E),
+        accent = Color(0xFFB3261E),
+        accentInk = Color(0xFFF2F0EC),
+        accentText = Color(0xFFEA6156),
+        focus = Color(0xFFE9E7E2),
+        focusInk = Color(0xFF0B0C0E),
         live = Color(0xFF4FBF7A),
         warning = Color(0xFFE8B33A),
         danger = Color(0xFFE5737B),
     )
 
-    /** Açık tema mürekkep değil krem kâğıt: basılı yayın rehberi gibi. */
+    /**
+     * Açık tema da Karargâh'tır: kâğıt grisi, soğuk. Sıcak krem kullanılmaz —
+     * koyu temanın karakteri sıcaklık değil baskı keskinliği.
+     */
     private val LightPalette = Palette(
-        background = Color(0xFFF2EAD9),
-        raised = Color(0xFFFBF6EC),
-        surface = Color(0xFFFFFCF5),
-        surfaceHigh = Color(0xFFEAE1CF),
-        surfacePressed = Color(0xFFDFD4BF),
-        border = Color(0xFFD8CDB9),
-        borderStrong = Color(0xFFB3A68D),
-        text = Color(0xFF14110D),
-        textMuted = Color(0xFF6B6459),
-        textDim = Color(0xFF7F776A),
-        accent = Color(0xFFC92C24),
-        accentInk = Color(0xFFFBF6EC),
-        focus = Color(0xFF14110D),
-        focusInk = Color(0xFFFBF6EC),
-        live = Color(0xFF1F7A4A),
-        warning = Color(0xFF8A5E10),
-        danger = Color(0xFFA8323F),
+        background = Color(0xFFF0F0ED),
+        raised = Color(0xFFFAFAF8),
+        surface = Color(0xFFF7F7F4),
+        surfaceHigh = Color(0xFFE6E6E1),
+        surfacePressed = Color(0xFFDADAD4),
+        border = Color(0xFFCFCFC9),
+        borderStrong = Color(0xFFACACA6),
+        text = Color(0xFF101114),
+        textMuted = Color(0xFF5A5D62),
+        textDim = Color(0xFF7A7D82),
+        accent = Color(0xFFB3261E),
+        accentInk = Color(0xFFFAFAF8),
+        accentText = Color(0xFF9E1F18),
+        focus = Color(0xFF101114),
+        focusInk = Color(0xFFF0F0ED),
+        live = Color(0xFF1B7A4A),
+        warning = Color(0xFF8A6410),
+        danger = Color(0xFFA32B34),
     )
 }
 
 /**
- * 10 ayak için tipografi: IBM Plex. Sıkışık (condensed) başlıklar yayın
- * grafiği gibi durur, gövde Plex Sans, saat/tarih/rakamlar Plex Mono —
- * rehber ızgarasında sayılar kaymaz.
+ * Tipografi: başlıkta Oswald, gövdede IBM Plex Sans, rakamda Plex Mono.
+ *
+ * Oswald dar ve uzundur; bölüm etiketiyle ekran başlığı aynı yüzden gelir,
+ * böylece başlık satırı basılı bir kâğıt başlığı gibi sıkı durur. Rakamlar
+ * eşit genişlikli kalır: rehber ızgarasında saatler kaymaz.
  */
 object NovaType {
 
@@ -174,9 +203,10 @@ object NovaType {
         Font(R.font.plex_sans_semibold, FontWeight.SemiBold),
     )
 
-    private val Condensed = FontFamily(
-        Font(R.font.plex_sans_condensed_semibold, FontWeight.SemiBold),
-        Font(R.font.plex_sans_condensed_semibold, FontWeight.Bold),
+    /** Başlık ve bölüm etiketi yüzü. Yalnız yarı kalın kesit taşınır. */
+    private val Headline = FontFamily(
+        Font(R.font.oswald_semibold, FontWeight.SemiBold),
+        Font(R.font.oswald_semibold, FontWeight.Bold),
     )
 
     private val Mono = FontFamily(
@@ -186,20 +216,20 @@ object NovaType {
 
     val Display: TextStyle
         get() = TextStyle(
-            fontFamily = Condensed,
+            fontFamily = Headline,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 36.sp,
-            lineHeight = 42.sp,
+            fontSize = 34.sp,
+            lineHeight = 44.sp,
             letterSpacing = (-0.2).sp,
             color = NovaColors.Text,
         )
 
     val Title: TextStyle
         get() = TextStyle(
-            fontFamily = Condensed,
+            fontFamily = Headline,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 25.sp,
-            lineHeight = 31.sp,
+            fontSize = 24.sp,
+            lineHeight = 32.sp,
             letterSpacing = 0.sp,
             color = NovaColors.Text,
         )
@@ -228,7 +258,7 @@ object NovaType {
     /** Bölüm etiketi: "CANLI TV", "KAYNAKLAR" gibi geniş aralıklı küçük yazı. */
     val Label: TextStyle
         get() = TextStyle(
-            fontFamily = Condensed,
+            fontFamily = Headline,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             lineHeight = 16.sp,

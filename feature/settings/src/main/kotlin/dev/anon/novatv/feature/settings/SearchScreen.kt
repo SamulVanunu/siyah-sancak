@@ -125,7 +125,7 @@ private fun TvSearch(
                         Text("Yazmaya başlayın", style = NovaType.Body.copy(color = NovaColors.TextDim))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(3.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     colors = novaTextFieldColors(),
                     modifier = Modifier

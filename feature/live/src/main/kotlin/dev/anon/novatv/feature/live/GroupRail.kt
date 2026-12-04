@@ -50,7 +50,7 @@ fun GroupRail(
     firstItemFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(2.dp)
     Column(
         modifier = modifier
             .width(232.dp)

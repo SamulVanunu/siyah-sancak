@@ -183,7 +183,7 @@ private fun CompactPane(
     val stream = state.streamOf(index)
     val focused = state.focused == index
     val spacing = rememberNovaSpacing()
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
 
     NovaTapSurface(
         onClick = {
@@ -271,7 +271,7 @@ private fun CompactGlyphButton(
             .size(48.dp)
             .semantics { this.contentDescription = contentDescription }
             .testTag(testTag),
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(3.dp),
         containerColor = Color.Black.copy(alpha = 0.35f),
         contentColor = NovaColors.Text,
         focusedContainerColor = NovaColors.Focus,

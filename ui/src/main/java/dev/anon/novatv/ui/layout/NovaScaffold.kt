@@ -76,7 +76,7 @@ fun navigationMode(window: NovaWindow): NovaNavMode = when (window) {
  * Ekran kenarı boşluğu (`NovaSpacing.screen`) bunun **üstüne** eklenebilir;
  * kabuk onu zaten vermez.
  *
- * Seçili sekme krem etiket + 3 dp kırmızı damga ile anlatılır; odak dolgusu
+ * Seçili sekme kemik etiket + 3 dp kırmızı damga ile anlatılır; odak dolgusu
  * yalnız D-pad/klavye odaklanmasında görünür.
  */
 @Composable
@@ -281,7 +281,7 @@ private fun TabSurface(
     horizontal: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(3.dp)
     // Odak dolgusu yalnız D-pad/klavye odağında görünür; dokunmada yok.
     // Yazı rengi seçimden gelir; odak ve basılı rengi yüzeyin state'i verir
     // (`NovaTapSurface`), glif ve etiket onu okur.

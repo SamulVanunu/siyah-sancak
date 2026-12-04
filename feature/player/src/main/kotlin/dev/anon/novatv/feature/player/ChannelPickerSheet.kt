@@ -98,7 +98,7 @@ internal fun ChannelPickerSheet(
             Box(modifier = Modifier.weight(1f))
             NovaTapSurface(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(2.dp),
                 contentColor = NovaColors.TextMuted,
                 focusedContainerColor = NovaColors.Focus,
                 focusedContentColor = NovaColors.FocusInk,
@@ -126,7 +126,7 @@ internal fun ChannelPickerSheet(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 colors = novaTextFieldColors(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(3.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp)
@@ -214,7 +214,7 @@ private fun ChannelRow(
                     .height(28.dp)
                     .background(
                         if (isCurrent) NovaColors.Accent else androidx.compose.ui.graphics.Color.Transparent,
-                        RoundedCornerShape(50),
+                        RoundedCornerShape(3.dp),
                     )
                     .testTag(if (isCurrent) "picker-current" else "picker-stamp"),
             )
@@ -233,7 +233,7 @@ private fun ChannelRow(
                 modifier = Modifier.weight(1f),
             )
             if (isCurrent) {
-                NovaBadge(text = "şimdi", color = NovaColors.Accent)
+                NovaBadge(text = "şimdi", color = NovaColors.AccentText)
             } else if (channel.groupName.isNotBlank()) {
                 Text(
                     text = channel.groupName,

@@ -203,7 +203,7 @@ internal fun CompactLibraryBody(
             item(key = "message", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = message,
-                    style = NovaType.Small.copy(color = NovaColors.Accent),
+                    style = NovaType.Small.copy(color = NovaColors.AccentText),
                     modifier = Modifier.testTag("library-message"),
                 )
             }
@@ -324,7 +324,7 @@ internal fun CompactSearchField(
             onValueChange = onQueryChange,
             placeholder = { Text("Ara", style = NovaType.Body.copy(color = NovaColors.TextDim)) },
             singleLine = true,
-            shape = RoundedCornerShape(50),
+            shape = RoundedCornerShape(3.dp),
             colors = novaTextFieldColors(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -353,7 +353,7 @@ internal fun CompactPosterCard(
 ) {
     NovaTapSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(3.dp),
         border = BorderStroke(1.dp, NovaColors.Border),
         focusedBorder = BorderStroke(2.dp, NovaColors.Focus),
         modifier = modifier.fillMaxWidth(),
@@ -363,13 +363,13 @@ internal fun CompactPosterCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f / 3f)
-                    .clip(RoundedCornerShape(7.dp)),
+                    .clip(RoundedCornerShape(2.dp)),
             ) {
                 PosterImage(imageUrl = imageUrl, title = title)
                 if (favorite) {
                     NovaBadge(
                         text = "★",
-                        color = NovaColors.Accent,
+                        color = NovaColors.AccentText,
                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                     )
                 }
@@ -398,14 +398,14 @@ internal fun CompactPosterCard(
 private fun CompactContinueCard(item: ContinueItem, onClick: () -> Unit) {
     NovaTapSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(3.dp),
         containerColor = NovaColors.Surface,
         border = BorderStroke(1.dp, NovaColors.Border),
         focusedBorder = BorderStroke(2.dp, NovaColors.Focus),
         modifier = Modifier.width(200.dp),
     ) {
         Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.width(88.dp).height(54.dp).clip(RoundedCornerShape(6.dp))) {
+            Box(modifier = Modifier.width(88.dp).height(54.dp).clip(RoundedCornerShape(2.dp))) {
                 PosterImage(imageUrl = item.imageUrl, title = item.title)
             }
             Spacer(Modifier.width(10.dp))
@@ -495,7 +495,7 @@ internal fun CompactMovieDetail(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     movie.year?.let { NovaBadge(text = it.toString(), color = NovaColors.TextMuted) }
                     movie.rating?.let {
-                        NovaBadge(text = "★ %.1f".format(it), color = NovaColors.Accent)
+                        NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
                     }
                 }
                 movie.durationMin?.let {
@@ -603,7 +603,7 @@ internal fun CompactSeriesDetail(
                                 NovaBadge(text = it.toString(), color = NovaColors.TextMuted)
                             }
                             state.series?.rating?.let {
-                                NovaBadge(text = "★ %.1f".format(it), color = NovaColors.Accent)
+                                NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
                             }
                         }
                         if (state.episodes.isNotEmpty()) {
@@ -696,7 +696,7 @@ internal fun CompactSeriesDetail(
 internal fun CompactEpisodeRow(episode: Episode, onClick: () -> Unit) {
     NovaTapSurface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(3.dp),
         containerColor = NovaColors.Surface,
         border = BorderStroke(1.dp, NovaColors.Border),
         focusedBorder = BorderStroke(2.dp, NovaColors.Focus),
@@ -714,7 +714,7 @@ internal fun CompactEpisodeRow(episode: Episode, onClick: () -> Unit) {
         ) {
             Text(
                 text = episode.number.toString().padStart(2, '0'),
-                style = NovaType.Number.copy(color = NovaColors.Accent),
+                style = NovaType.Number.copy(color = NovaColors.AccentText),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

@@ -292,7 +292,7 @@ private fun TvLive(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            CircularProgressIndicator(color = NovaColors.Accent)
+                            CircularProgressIndicator(color = NovaColors.AccentText)
                             Text(
                                 text = "Kanallar yükleniyor",
                                 style = NovaType.Small.copy(color = NovaColors.TextMuted),
@@ -484,7 +484,7 @@ private fun LiveHeader(
                 onValueChange = onQueryChange,
                 placeholder = { Text("Ara", style = NovaType.Body.copy(color = NovaColors.TextDim)) },
                 singleLine = true,
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(3.dp),
                 colors = novaTextFieldColors(),
                 modifier = Modifier
                     .width(196.dp)
@@ -685,7 +685,7 @@ private fun ChannelNumberDialog(
                     onValueChange = { input -> value = input.filter { it.isDigit() }.take(5) },
                     label = { Text("Numara") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(3.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = novaTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().tvFieldNavigation().testTag("number-input"),

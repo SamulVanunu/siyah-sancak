@@ -263,7 +263,7 @@ internal fun CompactSettings(
                     item(key = "message") {
                         Text(
                             text = message,
-                            style = NovaType.Body.copy(fontSize = 15.sp, color = NovaColors.Accent),
+                            style = NovaType.Body.copy(fontSize = 15.sp, color = NovaColors.AccentText),
                             modifier = Modifier.testTag("settings-message"),
                         )
                     }
@@ -299,7 +299,7 @@ private fun CompactSettingsHeader(
 /** Bölüm yüzeyi: TV'nin sade yerleşimi, dokunmaya uygun dolguyla. */
 @Composable
 private fun CompactSettingsCard(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(3.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
