@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.anon.novatv.core.model.Emblem
 import dev.anon.novatv.core.model.ParentalPolicy
 import dev.anon.novatv.core.model.Profile
 import dev.anon.novatv.core.sync.ProfileRepository
@@ -42,6 +43,7 @@ class ProfileViewModel(
         val pin: String? = null,
         val maxRating: String? = null,
         val kids: Boolean = false,
+        val bio: String? = null,
     )
 
     private val pending = MutableStateFlow<Pending?>(null)
@@ -81,17 +83,32 @@ class ProfileViewModel(
         guard(Pending(profile, Kind.SWITCH))
     }
 
-    fun add(name: String, pin: String?, maxRating: String?, kids: Boolean) {
+    fun add(name: String, pin: String?, maxRating: String?, kids: Boolean, bio: String?) {
         viewModelScope.launch {
-            runCatching { repository.add(name, pin, maxRating, kids) }
+            // Mühür olarak kullanılan işareti tekrar verme; beşi de kullanıldıysa
+            // sıradakine dön (ekranda aynı işaret iki kez görünür ama karışmaz).
+            val used = state.value.profiles.map { it.emblem }.toSet()
+            val draft = Profile(
+                name = name,
+                maxRating = maxRating,
+                isKids = kids,
+                emblem = Emblem.entries.firstOrNull { it !in used } ?: Emblem.at(used.size),
+                bio = bio?.trim()?.takeIf { it.isNotEmpty() },
+            )
+            runCatching { repository.add(draft, pin) }
                 .onSuccess { message.value = "Profil eklendi" }
                 .onFailure { message.value = it.message ?: "Profil eklenemedi" }
         }
     }
 
-    fun update(profile: Profile, name: String, pin: String?, maxRating: String?, kids: Boolean) {
-        guard(Pending(profile, Kind.UPDATE, name, pin, maxRating, kids))
-    }
+    fun update(
+        profile: Profile,
+        name: String,
+        pin: String?,
+        maxRating: String?,
+        kids: Boolean,
+        bio: String?,
+    ) = guard(Pending(profile, Kind.UPDATE, name, pin, maxRating, kids, bio))
 
     fun removePin(profile: Profile) = guard(Pending(profile, Kind.REMOVE_PIN))
 
@@ -154,6 +171,7 @@ class ProfileViewModel(
                                 name = wait.name,
                                 maxRating = wait.maxRating,
                                 isKids = wait.kids,
+                                bio = wait.bio?.trim()?.takeIf { it.isNotEmpty() },
                             ),
                         )
                         if (!wait.pin.isNullOrBlank()) repository.setPin(wait.profile.id, wait.pin)

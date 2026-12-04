@@ -56,7 +56,8 @@ object ParentalPolicy {
     fun adultBlocked(isAdult: Boolean, limit: String?, kids: Boolean): Boolean =
         isAdult && hidesAdult(limit, kids)
 
-    /** Film/dizi puanı (0..10) yaş sınırına çevrilir; çocuk profilinde kullanılır. */    fun scoreCap(kids: Boolean, limit: String?): Double? = when {
+    /** Film/dizi puanı (0..10) yaş sınırına çevrilir; çocuk profilinde kullanılır. */
+    fun scoreCap(kids: Boolean, limit: String?): Double? = when {
         kids -> 7.5
         else -> when (limitValue(limit)) {
             7 -> 6.5

@@ -31,3 +31,17 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("ALTER TABLE channel ADD COLUMN isAdult INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * v3 → v4: profil mührü ve öz geçmişi.
+ *
+ * `profile.emblem`, `profile.bio`. İkisi de nullable: eski profiller süsüz
+ * doğar, mührü arayüz liste sırasından verir. PIN ve yaş sınırı davranışı
+ * değişmediği için mevcut veride başka işlem gerekmez.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE profile ADD COLUMN emblem TEXT")
+        db.execSQL("ALTER TABLE profile ADD COLUMN bio TEXT")
+    }
+}

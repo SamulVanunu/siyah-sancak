@@ -2,8 +2,10 @@ package dev.anon.novatv.core.sync
 
 import dev.anon.novatv.core.database.NovaDatabase
 import dev.anon.novatv.core.database.entity.ProfileEntity
+import dev.anon.novatv.core.model.Emblem
 import dev.anon.novatv.core.model.PinHash
 import dev.anon.novatv.core.model.Profile
+import dev.anon.novatv.core.model.ProfileRoster
 import dev.anon.novatv.core.settings.PreferenceStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -13,8 +15,13 @@ import kotlinx.coroutines.flow.map
 interface ProfileRepository {
     fun observeAll(): Flow<List<Profile>>
     fun active(): Flow<Profile?>
+
+    /** Boş veride kadroyu kurar; etkin profil kimliğini geçersizse onarır. */
     suspend fun ensureDefault()
-    suspend fun add(name: String, pin: String?, maxRating: String?, isKids: Boolean): Long
+
+    /** [profile.pinHash] doluysa o kullanılır, değilse [pin] düz metninden üretilir. */
+    suspend fun add(profile: Profile, pin: String? = null): Long
+
     suspend fun update(profile: Profile)
     suspend fun setPin(profileId: Long, pin: String?)
     suspend fun delete(profileId: Long)
@@ -29,7 +36,7 @@ class RoomProfileRepository(
 ) : ProfileRepository {
 
     override fun observeAll(): Flow<List<Profile>> =
-        db.profileDao().observeAll().map { rows -> rows.map { it.toModel() } }
+        db.profileDao().observeAll().map { rows -> rows.mapIndexed { index, row -> row.toModel(index) } }
 
     override fun active(): Flow<Profile?> =
         combine(preferences.activeProfileId, observeAll()) { id, profiles ->
@@ -37,17 +44,7 @@ class RoomProfileRepository(
         }
 
     override suspend fun ensureDefault() {
-        if (db.profileDao().count() == 0) {
-            db.profileDao().insert(
-                ProfileEntity(
-                    id = PreferenceStore.DEFAULT_PROFILE_ID,
-                    name = "Ana Profil",
-                    pinHash = null,
-                    maxRating = null,
-                    isKids = false,
-                ),
-            )
-        }
+        if (db.profileDao().count() == 0) seedRoster()
         val activeId = preferences.activeProfileId.first()
         if (db.profileDao().byId(activeId) == null) {
             val fallback = db.profileDao().observeAll().first().firstOrNull()?.id
@@ -56,15 +53,37 @@ class RoomProfileRepository(
         }
     }
 
-    override suspend fun add(name: String, pin: String?, maxRating: String?, isKids: Boolean): Long =
-        db.profileDao().insert(
-            ProfileEntity(
-                name = name.trim().ifBlank { "Profil" },
-                pinHash = pin?.takeIf { it.isNotBlank() }?.let(PinHash::create),
-                maxRating = maxRating,
-                isKids = isKids,
-            ),
-        )
+    /**
+     * Kadroyu yazar: ilk profil ayarlarda duran varsayılan kimliği alır,
+     * ötekiler otomatik artar. PIN tohumlanmaz — kimin kilitli olacağına
+     * kullanıcı karar verir.
+     */
+    private suspend fun seedRoster() {
+        ProfileRoster.SEEDS.forEachIndexed { index, seed ->
+            db.profileDao().insert(
+                ProfileEntity(
+                    id = if (index == 0) PreferenceStore.DEFAULT_PROFILE_ID else 0,
+                    name = seed.name,
+                    pinHash = null,
+                    maxRating = seed.maxRating,
+                    isKids = seed.isKids,
+                    emblem = seed.emblem.name,
+                    bio = seed.bio,
+                ),
+            )
+        }
+    }
+
+    override suspend fun add(profile: Profile, pin: String?): Long = db.profileDao().insert(
+        ProfileEntity(
+            name = profile.name.trim().ifBlank { "Profil" },
+            pinHash = pinHashOf(pin ?: profile.pinHash),
+            maxRating = profile.maxRating,
+            isKids = profile.isKids,
+            emblem = profile.emblem.name,
+            bio = profile.bio?.trim()?.takeIf { it.isNotEmpty() },
+        ),
+    )
 
     override suspend fun update(profile: Profile) {
         db.profileDao().update(
@@ -74,6 +93,8 @@ class RoomProfileRepository(
                 pinHash = profile.pinHash,
                 maxRating = profile.maxRating,
                 isKids = profile.isKids,
+                emblem = profile.emblem.name,
+                bio = profile.bio?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
     }
@@ -109,10 +130,21 @@ class RoomProfileRepository(
         db.profileDao().byId(profileId)?.toModel()
 }
 
-private fun ProfileEntity.toModel(): Profile = Profile(
+/**
+ * Düz PIN verilirse özetlenir, `v1$…` biçiminde bir özet verilirse olduğu gibi
+ * bırakılır: yedekten dönen kayıt iki kez özetlenemez.
+ */
+private fun pinHashOf(raw: String?): String? =
+    raw?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { if (PinHash.isHashed(it)) it else PinHash.create(it) }
+
+private fun ProfileEntity.toModel(index: Int = 0): Profile = Profile(
     id = id,
     name = name,
     pinHash = pinHash,
     maxRating = maxRating,
     isKids = isKids,
+    // v4 öncesi kayıtta mühür alanı boş olabilir: liste sırası kimliği ayırır.
+    emblem = emblem?.let { name -> Emblem.entries.firstOrNull { it.name == name } } ?: Emblem.at(index),
+    bio = bio?.takeIf { it.isNotBlank() },
 )

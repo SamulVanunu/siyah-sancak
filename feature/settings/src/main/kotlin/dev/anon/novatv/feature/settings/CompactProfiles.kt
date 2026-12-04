@@ -130,7 +130,7 @@ internal fun CompactProfiles(
                     item(key = "message") {
                         Text(
                             text = message,
-                            style = NovaType.Small.copy(color = NovaColors.Accent),
+                            style = NovaType.Small.copy(color = NovaColors.AccentText),
                             modifier = Modifier.testTag("profiles-message"),
                         )
                     }
@@ -183,7 +183,7 @@ private fun CompactProfileRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(3.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -198,7 +198,7 @@ private fun CompactProfileRow(
     ) {
         NovaTapSurface(
             onClick = onSelect,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(2.dp),
             containerColor = Color.Transparent,
             contentColor = NovaColors.Text,
             focusedContainerColor = NovaColors.SurfacePressed,
@@ -218,12 +218,32 @@ private fun CompactProfileRow(
                     .padding(horizontal = 6.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = profile.name,
-                    style = NovaType.Body.copy(fontSize = 17.sp, lineHeight = 22.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ProfileSeal(profile = profile, size = 44.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = profile.name,
+                            style = NovaType.Body.copy(fontSize = 17.sp, lineHeight = 22.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        // Tek satır öz geçmiş: boşsa yer kaplamaz.
+                        profile.bio?.let { line ->
+                            Text(
+                                text = line,
+                                style = NovaType.Small,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
                 CompactProfileBadges(profile = profile, active = active)
             }
         }
@@ -257,10 +277,10 @@ private fun CompactProfileBadges(profile: Profile, active: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (profile.pinHash != null) NovaBadge(text = "PIN", color = NovaColors.Accent)
+        if (profile.pinHash != null) NovaBadge(text = "PIN", color = NovaColors.AccentText)
         if (profile.isKids) NovaBadge(text = "ÇOCUK", color = NovaColors.Live)
         profile.maxRating?.let { limit -> NovaBadge(text = "$limit+", color = NovaColors.TextMuted) }
-        if (active) NovaBadge(text = "AKTİF", color = NovaColors.Accent)
+        if (active) NovaBadge(text = "AKTİF", color = NovaColors.AccentText)
     }
 }
 
@@ -289,11 +309,12 @@ private fun CompactPillRow(content: @Composable () -> Unit) {
 internal fun CompactProfileFormDialog(
     title: String,
     profile: Profile?,
-    onSave: (name: String, pin: String?, limit: String?, kids: Boolean) -> Unit,
+    onSave: (name: String, pin: String?, limit: String?, kids: Boolean, bio: String?) -> Unit,
     onDismiss: () -> Unit,
     onRemovePin: (() -> Unit)? = null,
 ) {
     var name by remember { mutableStateOf(profile?.name.orEmpty()) }
+    var bio by remember { mutableStateOf(profile?.bio.orEmpty()) }
     var pin by remember { mutableStateOf("") }
     var limit by remember { mutableStateOf(profile?.maxRating) }
     var kids by remember { mutableStateOf(profile?.isKids ?: false) }
@@ -302,8 +323,8 @@ internal fun CompactProfileFormDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(NovaColors.SurfaceHigh, RoundedCornerShape(16.dp))
-                .border(1.dp, NovaColors.BorderStrong.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                .background(NovaColors.SurfaceHigh, RoundedCornerShape(3.dp))
+                .border(1.dp, NovaColors.BorderStrong.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
@@ -316,11 +337,23 @@ internal fun CompactProfileFormDialog(
                     onValueChange = { name = it },
                     label = { Text("Profil adı", style = NovaType.Small) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(3.dp),
                     colors = novaTextFieldColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = CompactProfileControlHeight),
+                )
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it.take(CompactBioLimit) },
+                    label = { Text("Öz geçmiş (isteğe bağlı)", style = NovaType.Small) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(3.dp),
+                    colors = novaTextFieldColors(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = CompactProfileControlHeight)
+                        .testTag("profile-bio"),
                 )
                 OutlinedTextField(
                     value = pin,
@@ -333,7 +366,7 @@ internal fun CompactProfileFormDialog(
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(3.dp),
                     colors = novaTextFieldColors(),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -376,7 +409,7 @@ internal fun CompactProfileFormDialog(
             Spacer(Modifier.height(2.dp))
             NovaPill(
                 label = "Kaydet",
-                onClick = { onSave(name, pin.ifBlank { null }, limit, kids) },
+                onClick = { onSave(name, pin.ifBlank { null }, limit, kids, bio.ifBlank { null }) },
                 accent = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -406,6 +439,9 @@ internal fun CompactProfileFormDialog(
         }
     }
 }
+
+/** Öz geçmiş tek satırdır; form bundan uzuna izin vermez. */
+internal const val CompactBioLimit = 60
 
 /** Profil satırının alt sınırı; ad ve rozetlerle 56 dp'yi aşar. */
 internal val CompactProfileRowHeight = 56.dp

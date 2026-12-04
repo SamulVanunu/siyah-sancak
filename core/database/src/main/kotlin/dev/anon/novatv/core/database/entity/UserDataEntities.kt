@@ -11,6 +11,10 @@ data class ProfileEntity(
     val pinHash: String?,
     val maxRating: String?,
     val isKids: Boolean,
+    /** [dev.anon.novatv.core.model.Emblem] adının düz metni; v4 öncesi kayıtlarda null. */
+    val emblem: String?,
+    /** Tek satırlık öz geçmiş; boşsa hiç yazılmaz. */
+    val bio: String?,
 )
 
 @Entity(

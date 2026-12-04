@@ -2,6 +2,7 @@ package dev.anon.novatv.app.common
 
 import android.content.Context
 import android.net.Uri
+import dev.anon.novatv.core.model.Emblem
 import dev.anon.novatv.core.model.Profile
 import dev.anon.novatv.core.settings.Accent
 import dev.anon.novatv.core.settings.PreferenceStore
@@ -39,7 +40,9 @@ class BackupManager(
                             JSONObject().apply {
                                 put("name", profile.name)
                                 put("isKids", profile.isKids)
+                                put("emblem", profile.emblem.name)
                                 profile.maxRating?.let { put("maxRating", it) }
+                                profile.bio?.let { put("bio", it) }
                             },
                         )
                     }
@@ -71,7 +74,7 @@ class BackupManager(
 
         val root = runCatching { JSONObject(text) }.getOrNull()
             ?: return@withContext "Yedek okunamadı"
-        if (root.optString("app") != "novatv") return@withContext "Bu bir NovaTV yedeği değil"
+        if (root.optString("app") != "novatv") return@withContext "Bu bir Siyah Sancak yedeği değil"
 
         val settings = root.optJSONObject("settings") ?: JSONObject()
         applySettings(settings)
@@ -83,14 +86,16 @@ class BackupManager(
             val item = list.optJSONObject(index) ?: continue
             val name = item.optString("name").trim()
             if (name.isBlank() || !names.add(name)) continue
-            runCatching {
-                profiles.add(
-                    name = name,
-                    pin = null,
-                    maxRating = item.optString("maxRating").takeIf { it.isNotBlank() },
-                    isKids = item.optBoolean("isKids"),
-                )
-            }.onSuccess { added++ }
+            // Eski yedekte mühür/öz geçmiş yok: mühür sıradan gelir.
+            val draft = Profile(
+                name = name,
+                maxRating = item.optString("maxRating").takeIf { it.isNotBlank() },
+                isKids = item.optBoolean("isKids"),
+                emblem = Emblem.entries.firstOrNull { it.name == item.optString("emblem") }
+                    ?: Emblem.at(index),
+                bio = item.optString("bio").trim().takeIf { it.isNotEmpty() },
+            )
+            runCatching { profiles.add(draft) }.onSuccess { added++ }
         }
 
         "Yedek geri yüklendi" + if (added > 0) " · $added profil eklendi" else ""

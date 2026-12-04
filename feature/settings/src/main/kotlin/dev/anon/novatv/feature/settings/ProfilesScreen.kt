@@ -45,6 +45,9 @@ import dev.anon.novatv.ui.theme.NovaTextFieldTheme
 import dev.anon.novatv.ui.theme.NovaType
 import dev.anon.novatv.ui.theme.novaTextFieldColors
 
+/** Öz geçmiş tek satırdır; form bundan uzuna izin vermez. */
+private const val BioLimit = 60
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun ProfilesScreen(
@@ -52,8 +55,8 @@ fun ProfilesScreen(
     onSelect: (Profile) -> Unit,
     onSubmitPin: (String) -> Unit,
     onCancelPin: () -> Unit,
-    onAdd: (name: String, pin: String?, limit: String?, kids: Boolean) -> Unit,
-    onUpdate: (Profile, String, String?, String?, Boolean) -> Unit,
+    onAdd: (name: String, pin: String?, limit: String?, kids: Boolean, bio: String?) -> Unit,
+    onUpdate: (Profile, String, String?, String?, Boolean, String?) -> Unit,
     onRemovePin: (Profile) -> Unit,
     onDelete: (Profile) -> Unit,
     onBack: () -> Unit,
@@ -111,8 +114,8 @@ fun ProfilesScreen(
             window = window,
             title = "Yeni profil",
             profile = null,
-            onSave = { name, pin, limit, kids ->
-                onAdd(name, pin, limit, kids)
+            onSave = { name, pin, limit, kids, bio ->
+                onAdd(name, pin, limit, kids, bio)
                 adding = false
             },
             onDismiss = { adding = false },
@@ -124,8 +127,8 @@ fun ProfilesScreen(
             window = window,
             title = "Profili düzenle",
             profile = profile,
-            onSave = { name, pin, limit, kids ->
-                onUpdate(profile, name, pin, limit, kids)
+            onSave = { name, pin, limit, kids, bio ->
+                onUpdate(profile, name, pin, limit, kids, bio)
                 editing = null
             },
             onRemovePin = { onRemovePin(profile) },
@@ -143,7 +146,7 @@ private fun ProfileForm(
     window: NovaWindow,
     title: String,
     profile: Profile?,
-    onSave: (name: String, pin: String?, limit: String?, kids: Boolean) -> Unit,
+    onSave: (name: String, pin: String?, limit: String?, kids: Boolean, bio: String?) -> Unit,
     onDismiss: () -> Unit,
     onRemovePin: (() -> Unit)? = null,
 ) {
@@ -223,7 +226,7 @@ private fun TvProfiles(
             state.message?.let { message ->
                 Text(
                     text = message,
-                    style = NovaType.Small.copy(color = NovaColors.Accent),
+                    style = NovaType.Small.copy(color = NovaColors.AccentText),
                     modifier = Modifier.padding(top = 8.dp).testTag("profiles-message"),
                 )
             }
@@ -246,6 +249,9 @@ private fun ProfileRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Mühür TV'de de aynı dili konuşur; öz geçmiş TV satırında yer
+        // kaplamasın diye yalnız düzenleme formunda görünür.
+        ProfileSeal(profile = profile, size = 40.dp)
         NovaPill(
             label = profile.name,
             onClick = onSelect,
@@ -254,7 +260,7 @@ private fun ProfileRow(
             testTag = "profile-${profile.id}",
         )
         if (profile.pinHash != null) {
-            NovaBadge(text = "PIN", color = NovaColors.Accent)
+            NovaBadge(text = "PIN", color = NovaColors.AccentText)
         }
         if (profile.isKids) {
             NovaBadge(text = "ÇOCUK", color = NovaColors.Live)
@@ -263,7 +269,7 @@ private fun ProfileRow(
             NovaBadge(text = "$limit+", color = NovaColors.TextMuted)
         }
         if (active) {
-            NovaBadge(text = "AKTİF", color = NovaColors.Accent)
+            NovaBadge(text = "AKTİF", color = NovaColors.AccentText)
         }
         NovaPill(label = "Düzenle", onClick = onEdit, testTag = "profile-edit-${profile.id}")
         if (canDelete) {
@@ -283,11 +289,12 @@ private fun ProfileRow(
 private fun ProfileFormDialog(
     title: String,
     profile: Profile?,
-    onSave: (name: String, pin: String?, limit: String?, kids: Boolean) -> Unit,
+    onSave: (name: String, pin: String?, limit: String?, kids: Boolean, bio: String?) -> Unit,
     onDismiss: () -> Unit,
     onRemovePin: (() -> Unit)? = null,
 ) {
     var name by remember { mutableStateOf(profile?.name.orEmpty()) }
+    var bio by remember { mutableStateOf(profile?.bio.orEmpty()) }
     var pin by remember { mutableStateOf("") }
     var limit by remember { mutableStateOf(profile?.maxRating) }
     var kids by remember { mutableStateOf(profile?.isKids ?: false) }
@@ -301,9 +308,21 @@ private fun ProfileFormDialog(
                     onValueChange = { name = it },
                     label = { Text("Profil adı", style = NovaType.Small) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(3.dp),
                     colors = novaTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().tvFieldNavigation(horizontal = false),
+                )
+                OutlinedTextField(
+                    value = bio,
+                    onValueChange = { bio = it.take(BioLimit) },
+                    label = { Text("Öz geçmiş (isteğe bağlı)", style = NovaType.Small) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(3.dp),
+                    colors = novaTextFieldColors(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("profile-bio")
+                        .tvFieldNavigation(horizontal = false),
                 )
                 OutlinedTextField(
                     value = pin,
@@ -318,7 +337,7 @@ private fun ProfileFormDialog(
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(3.dp),
                     colors = novaTextFieldColors(),
                     modifier = Modifier.fillMaxWidth().tvFieldNavigation(horizontal = false),
                 )
@@ -353,7 +372,7 @@ private fun ProfileFormDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NovaPill(
                     label = "Kaydet",
-                    onClick = { onSave(name, pin.ifBlank { null }, limit, kids) },
+                    onClick = { onSave(name, pin.ifBlank { null }, limit, kids, bio.ifBlank { null }) },
                     accent = true,
                     modifier = Modifier.weight(1f),
                     testTag = "profile-save",

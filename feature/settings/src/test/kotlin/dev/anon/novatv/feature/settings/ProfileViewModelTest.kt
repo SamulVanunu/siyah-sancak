@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -110,7 +111,7 @@ class ProfileViewModelTest {
 
         // Cihazda görüldü: PIN'li profilin formu PIN sorulmadan açılıyor ve
         // "PIN'i kaldır" ile yaş sınırı düşürülebiliyordu. Kaydet PIN'e bağlı.
-        viewModel.update(locked, "Korumalı", null, null, false)
+        viewModel.update(locked, "Korumalı", null, null, false, bio = null)
         advanceUntilIdle()
         assertEquals(2L, viewModel.state.value.pinTarget?.id)
         assertEquals("7", repository.byId(2L)?.maxRating)
@@ -168,10 +169,45 @@ class ProfileViewModelTest {
         val job = launch { viewModel.state.collect {} }
         advanceUntilIdle()
 
-        viewModel.update(adult, "Yetişkin", null, "18", false)
+        viewModel.update(adult, "Yetişkin", null, "18", false, bio = null)
         advanceUntilIdle()
         assertNull(viewModel.state.value.pinTarget)
         assertEquals("18", repository.byId(1L)?.maxRating)
+
+        job.cancel()
+    }
+
+    @Test
+    fun bioIsStoredAndBlankBecomesNull() = runTest(dispatcher) {
+        val job = launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        viewModel.update(adult, adult.name, null, adult.maxRating, false, bio = "  Gece nöbeti  ")
+        advanceUntilIdle()
+        assertEquals("Gece nöbeti", repository.byId(1L)?.bio)
+
+        viewModel.update(adult, adult.name, null, adult.maxRating, false, bio = "   ")
+        advanceUntilIdle()
+        assertNull(repository.byId(1L)?.bio)
+
+        job.cancel()
+    }
+
+    @Test
+    fun newProfileTakesUnusedEmblem() = runTest(dispatcher) {
+        val job = launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+
+        // Ortadaki profil silinse bile yeni profil var olan mührü almaz.
+        repository.delete(2L)
+        advanceUntilIdle()
+        viewModel.add("Misafir", null, null, false, bio = null)
+        advanceUntilIdle()
+
+        val profiles = repository.observeAll().first()
+        val fresh = profiles.first { it.name == "Misafir" }
+        val used = profiles.filterNot { it.id == fresh.id }.map { it.emblem }.toSet()
+        assertFalse(fresh.emblem in used)
 
         job.cancel()
     }
@@ -197,19 +233,11 @@ class ProfileViewModelTest {
 
         override suspend fun ensureDefault() = Unit
 
-        override suspend fun add(
-            name: String,
-            pin: String?,
-            maxRating: String?,
-            isKids: Boolean,
-        ): Long {
+        override suspend fun add(profile: Profile, pin: String?): Long {
             val id = (all.value.maxOfOrNull { it.id } ?: 0L) + 1
-            all.value = all.value + Profile(
+            all.value = all.value + profile.copy(
                 id = id,
-                name = name,
-                pinHash = pin?.let { PinHash.create(it) },
-                maxRating = maxRating,
-                isKids = isKids,
+                pinHash = pin?.let { PinHash.create(it) } ?: profile.pinHash,
             )
             return id
         }
