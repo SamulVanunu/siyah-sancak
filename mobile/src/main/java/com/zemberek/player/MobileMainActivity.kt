@@ -56,10 +56,7 @@ class MobileMainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    MobileNavHost(
-                        graph = graph,
-                        entitlements = (application as MobileApplication).entitlements,
-                    )
+                    MobileNavHost(graph = graph)
                 }
             }
         }

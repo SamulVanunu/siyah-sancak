@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -62,10 +61,6 @@ import dev.anon.novatv.app.common.PlayerRouteContent
 import dev.anon.novatv.app.common.Routes
 import dev.anon.novatv.app.common.hasDocumentPicker
 import dev.anon.novatv.app.common.rememberParentalGuard
-import dev.anon.novatv.core.entitlement.Entitlements
-import dev.anon.novatv.core.entitlement.ProLimits
-import dev.anon.novatv.core.entitlement.ProRoutes
-import dev.anon.novatv.core.entitlement.ProUpsellScreen
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.model.ItemType
 import dev.anon.novatv.core.model.Playlist
@@ -163,12 +158,9 @@ private val Tabs = listOf(
  * `NovaScaffold`'un verdiği boşluğa yerleşir; alt ekranlarda gezinme çubuğu
  * çizilmez ve içerik tam ekran kalır.
  *
- * [entitlements] kanalın satın alma kararıdır (Play: gerçek satın alma;
- * GitHub: her şey açık). Kapılar bu composable'ın çağrı geri dönüşlerinde
- * uygulanır; ekranların kendisi ücret sınırını bilmez.
  */
 @Composable
-fun MobileNavHost(graph: NovaGraph, entitlements: Entitlements) {
+fun MobileNavHost(graph: NovaGraph) {
     val navController = rememberNavController()
     val appearance by graph.preferences.appearance.collectAsStateWithLifecycle(
         initialValue = Appearance(),
@@ -176,16 +168,6 @@ fun MobileNavHost(graph: NovaGraph, entitlements: Entitlements) {
     val window = mobileWindow(LocalConfiguration.current.screenWidthDp)
     val parentalGuard = rememberParentalGuard(graph.profiles)
     val channelResolver = remember(graph) { GraphChannelResolver(graph) }
-
-    // Satın alma durumu açılışta ve ekrana her dönüşte yeniden okunur:
-    // kullanıcı Play ödeme ekranından döndüğünde Pro kendiliğinden açılır,
-    // uygulama yeniden başlatılmak zorunda kalınmaz.
-    val entitlementRefreshScope = rememberCoroutineScope()
-    LaunchedEffect(entitlements) { entitlements.refresh() }
-    LifecycleResumeEffect(entitlements) {
-        entitlementRefreshScope.launch { entitlements.refresh() }
-        onPauseOrDispose { }
-    }
 
     // Açılış hedefi depodan bir kez çözülür; `NavHost` kurulmadan önce hazır
     // olmalı. Okuma düşerse `resolveStartInputs` "kaynak yok"a indirger, yani
@@ -285,7 +267,6 @@ fun MobileNavHost(graph: NovaGraph, entitlements: Entitlements) {
                         parentalGuard = parentalGuard,
                         startRoute = startRoute,
                         needsSourceOnboarding = needsSourceOnboarding(sourceCount),
-                        entitlements = entitlements,
                         // Sekme kökü: boşluk yalnız kabuktan gelir.
                         contentModifier = Modifier.fillMaxSize().padding(padding),
                         window = window,
@@ -302,7 +283,6 @@ fun MobileNavHost(graph: NovaGraph, entitlements: Entitlements) {
                     parentalGuard = parentalGuard,
                     startRoute = startRoute,
                     needsSourceOnboarding = needsSourceOnboarding(sourceCount),
-                    entitlements = entitlements,
                     contentModifier = Modifier.fillMaxSize(),
                     window = window,
                 )
@@ -322,14 +302,9 @@ private fun MobileGraph(
     parentalGuard: ParentalGuardState,
     startRoute: String,
     needsSourceOnboarding: Boolean,
-    entitlements: Entitlements,
     contentModifier: Modifier,
     window: NovaWindow,
 ) {
-    val pro by entitlements.pro.collectAsStateWithLifecycle()
-    // Kilitli bir eylem kullanıcıyı yolda bırakmaz: rotayı upsell'e çevirir,
-    // geri düğmesi döndürdüğü yerde bırakır.
-    val openUpsell: () -> Unit = { navController.navigate(ProRoutes.ROUTE) }
 
     NavHost(navController = navController, startDestination = startRoute) {
         composable(Routes.LIVE) {
@@ -367,13 +342,7 @@ private fun MobileGraph(
                     // Telefonda iki kutu çizilir; dörtlü düzen tablet/televizyonda
                     // anlamlı. Açılışta kullanıcıyı çizilemeyen bir düzenle
                     // karşılamamak için sınıfa göre seçilir.
-                    onOpenMultiwall = {
-                        if (ProLimits.canUseMultiwall(pro)) {
-                            navController.navigate(MultiWallRoutes.of(MOBILE_PANES))
-                        } else {
-                            openUpsell()
-                        }
-                    },
+                    onOpenMultiwall = { navController.navigate(MultiWallRoutes.of(MOBILE_PANES)) },
                     onOpenSearch = { navController.navigate(SettingsRoutes.SEARCH) },
                     onOpenSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
                     nowNext = graph.epg,
@@ -381,26 +350,6 @@ private fun MobileGraph(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-        }
-
-        composable(ProRoutes.ROUTE) {
-            // Satın alma Play ekranında olur; Activity ödeme akışının sahibi.
-            val activity = LocalContext.current.findActivity()
-            val purchaseState by entitlements.state.collectAsStateWithLifecycle()
-            // Pro geri yığında kalmış bir upsell'i anlamsız kılar: satın alma
-            // biter bitmez ekran kapanır.
-            LaunchedEffect(pro) {
-                if (pro) navController.popBackStack()
-            }
-            ProUpsellScreen(
-                state = purchaseState,
-                // `LocalContext` her zaman etkinlikte kuruludur; yine de
-                // satıcı hizmet beklenmedik bir bağlam verirse düğme sessiz kalır.
-                onBuy = { activity?.let(entitlements::purchase) },
-                onRestore = entitlements::restore,
-                onBack = { navController.popBackStack() },
-                modifier = contentModifier,
-            )
         }
 
         composable(MORE_ROUTE) {
@@ -433,15 +382,7 @@ private fun MobileGraph(
             }
             MobileMoreScreen(
                 onSearch = { navController.navigate(SettingsRoutes.SEARCH) },
-                onMultiwall = {
-                    if (ProLimits.canUseMultiwall(pro)) {
-                        navController.navigate(MultiWallRoutes.of(MOBILE_PANES))
-                    } else {
-                        openUpsell()
-                    }
-                },
-                showPro = !pro,
-                onPro = openUpsell,
+                onMultiwall = { navController.navigate(MultiWallRoutes.of(MOBILE_PANES)) },
                 onSources = { navController.navigate(PlaylistsRoutes.LIST) },
                 onSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
                 onBackup = {
@@ -513,13 +454,7 @@ private fun MobileGraph(
                     }
                 },
                 onToggleReminder = viewModel::toggleReminder,
-                onToggleRecording = { channel, program ->
-                    if (ProLimits.canRecord(pro)) {
-                        viewModel.toggleRecording(channel, program)
-                    } else {
-                        openUpsell()
-                    }
-                },
+                onToggleRecording = viewModel::toggleRecording,
                 window = window,
             )
         }
@@ -694,16 +629,7 @@ private fun MobileGraph(
             val state by viewModel.state.collectAsStateWithLifecycle()
             PlaylistsScreen(
                 state = state,
-                // Ücretsiz katman tek kaynak taşır; ikinci kaynak satın
-                // alma ister. Kaynak hiç yoksa kapı işlemez (boş açılış
-                // yüzeyindeki "Kaynak ekle" doğrudan forma gider).
-                onAdd = {
-                    if (ProLimits.canAddSource(pro, state.items.size)) {
-                        navController.navigate(PlaylistsRoutes.form())
-                    } else {
-                        openUpsell()
-                    }
-                },
+                onAdd = { navController.navigate(PlaylistsRoutes.form()) },
                 onEdit = { playlist -> navController.navigate(PlaylistsRoutes.form(playlist.id)) },
                 onRefresh = viewModel::refresh,
                 onToggleActive = { playlist -> viewModel.setActive(playlist, !playlist.isActive) },
@@ -948,8 +874,6 @@ private fun MobileGraph(
                 onSubmitPin = viewModel::submitPin,
                 onCancelPin = viewModel::cancelPin,
                 onAdd = viewModel::add,
-                canAdd = ProLimits.canAddProfile(pro, state.profiles.size),
-                onAddBlocked = openUpsell,
                 onUpdate = viewModel::update,
                 onRemovePin = viewModel::removePin,
                 onDelete = viewModel::delete,
@@ -1146,21 +1070,6 @@ internal fun needsSourceOnboarding(sourceCount: Int): Boolean = sourceCount == 0
  * da yalnız etkin listelerden gelir. Açılış kararı ve boş açılış yüzeyi aynı
  * kuralı buradan okur; iki yerde ayrışmaz.
  */
-/**
- * Compose'un `Context`'inden ödeme akışının isteyebileceği [Activity]'ye.
- *
- * `LocalContext.current` bir `ContextWrapper` olabilir; Play Billing
- * `Activity` ister ve wrapper'ı kabul etmez.
- */
-internal fun Context.findActivity(): Activity? {
-    var context: Context = this
-    while (context is ContextWrapper) {
-        if (context is Activity) return context
-        context = context.baseContext
-    }
-    return null
-}
-
 internal fun activeSourceCount(playlists: List<Playlist>): Int = playlists.count { it.isActive }
 
 /**

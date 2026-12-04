@@ -13,11 +13,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.anon.novatv.app.common.NovaApplication
 
 /**
- * "Daha" ekranının güncelleme bölümü — GitHub kanalı.
+ * "Daha" ekranının güncelleme bölümü.
  *
  * Kendi dağıtım kanalımız: sürüm GitHub'dan denetlenir, APK indirilir, SHA-256
- * doğrulanır ve sistem kurulum ekranına verilir. Play kanalında bu bölüm yoktur
- * (orada güncellemeyi Mağaza yapar); aynı imzalı `MoreUpdate` orada boş çizilir.
+ * doğrulanır ve sistem kurulum ekranına verilir. Sessiz kurulum yok; onay
+ * her zaman kullanıcıda.
  */
 @Composable
 fun MoreUpdate(modifier: Modifier = Modifier) {

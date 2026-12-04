@@ -30,7 +30,6 @@ include(
     ":core:epg",
     ":core:player",
     ":core:recording",
-    ":core:entitlement",
     ":core:update",
     ":feature:playlists",
     ":feature:live",

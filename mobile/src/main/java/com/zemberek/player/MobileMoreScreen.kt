@@ -44,13 +44,6 @@ import dev.anon.novatv.ui.theme.NovaType
 fun MobileMoreScreen(
     onSearch: () -> Unit,
     onMultiwall: () -> Unit,
-    /**
-     * Pro satırı: Play kanalında görünür (kullanıcı satın alabilir), GitHub
-     * kanalında ve Pro açıkken çizilmez — satır satıldığı şeyi satmıyorsa
-     * gürültüdür.
-     */
-    showPro: Boolean = false,
-    onPro: () -> Unit = {},
     onSources: () -> Unit,
     onSettings: () -> Unit,
     onBackup: () -> Unit,
@@ -127,20 +120,7 @@ fun MobileMoreScreen(
                 }
             }
 
-            if (showPro) {
-                Section("Pro") {
-                    MoreRow(
-                        label = "Zemberek Pro",
-                        subtitle = "Sınırsız kaynak · ek profiller · çoklu ekran · kayıtlar",
-                        onClick = onPro,
-                        testTag = "more-pro",
-                        action = "Keşfet",
-                    )
-                }
-            }
-
-            // Güncelleme bölümü kanala göre değişir: GitHub'da sürüm denetimi
-            // ve kurulum, Play'de boş (`MoreUpdate` çeşnide tanımlı).
+            // Kendi dağıtım kanalımız: sürüm denetimi ve kurulum burada.
             MoreUpdate()
         }
     }

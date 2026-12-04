@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  Play kanalı: kendi kendine kurulum izni (`REQUEST_INSTALL_PACKAGES`) ve
-  güncelleme `FileProvider`'ı burada yok — güncellemeyi Mağaza yapar.
-  Kalan izinler `:app-common` ve `src/main` manifestinden gelir.
--->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -6,17 +6,19 @@
          ikon, tema ve ağ güvenliği kaynakları da :app-common'ta.
          Telefon uygulaması leanback bayrağı, banner ve LEANBACK_LAUNCHER taşımaz.
 
-         Play'e çıkarken temizlenenler (tasarım §15):
           - `SYSTEM_ALERT_WINDOW`: ekran üstü katman bir televizyon alışkanlığıdır;
             telefonda gerekçesi yok. `AutoStartReceiver` kaydı da kaldırılıyor.
-          - `REQUEST_INSTALL_PACKAGES` ve güncelleme `FileProvider`'ı yalnız
-            `github` çeşnisinde durur (kendi APK'mızı kendimiz kurarız; Play'de
-            güncellemeyi Mağaza yapar).
-         `RECEIVE_BOOT_COMPLETED` kalır: yeniden başlatma sonrası yarım kalan
-         kayıtlar ve rehber hatırlatıcıları o yayına bağlı. -->
+          - `RECEIVE_BOOT_COMPLETED` kalır: yeniden başlatma sonrası yarım kalan
+            kayıtlar ve rehber hatırlatıcıları o yayına bağlı.
+
+         Dağıtım kendi GitHub yayınımız olduğundan uygulama kendi güncellemesini
+         kurar: `REQUEST_INSTALL_PACKAGES` + güncelleme `FileProvider`'ı.
+         Sessiz kurulum yok; onay her zaman kullanıcıda. -->
     <uses-permission
         android:name="android.permission.SYSTEM_ALERT_WINDOW"
         tools:node="remove" />
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".MobileApplication"
@@ -47,6 +49,18 @@
         <receiver
             android:name="dev.anon.novatv.app.common.AutoStartReceiver"
             tools:node="remove" />
+
+        <!-- Güncelleme APK'sı cache/updates altında durur; FileProvider olmadan
+             sistem kurulum ekranı dosyayı okuyamaz. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
 
         <!-- WorkManager: varsayılan başlatıcı kaldırılır, `MobileApplication`
              (NovaApplication üzerinden) Configuration.Provider sağlar. -->

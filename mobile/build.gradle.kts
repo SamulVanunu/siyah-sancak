@@ -56,21 +56,8 @@ android {
         }
     }
 
-    // Tek kod tabanı, iki dağıtım kanalı (tasarım §5):
-    //  - `play`:   Google Play AAB'si. Play Billing + Pro kapıları.
-    //  - `github`: deposundan yayımladığımız APK. Kendi kendine güncelleme,
-    //    Pro kapısı yok (ücretsizdir), Billing bağımlılığı derlenmez.
-    // Uygulama kimliği her ikisinde aynıdır; kullanıcı hangi kanaldan kurduysa
-    // oradan günceller.
-    flavorDimensions += "store"
-    productFlavors {
-        create("play") {
-            dimension = "store"
-        }
-        create("github") {
-            dimension = "store"
-        }
-    }
+    // Tek dağıtım kanalı: kendi GitHub yayınımız. Çeşni yok — mağaza billing'i,
+    // Pro kapısı ve çeşni bazlı manifest farkları kod tabanından kaldırıldı.
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -110,14 +97,9 @@ dependencies {
     implementation(project(":core:recording"))
     implementation(project(":core:settings"))
     implementation(project(":core:sync"))
-    // Güncelleme akışı yalnız GitHub kanalında: Play sürümü kendi APK'sını
-    // indirip kurmaz, bu yüzden `:core:update` o çeşniye derlenmez.
-    "githubImplementation"(project(":core:update"))
-    implementation(project(":core:entitlement"))
-
-    // Play Billing yalnız Play çeşnisinde derlenir; GitHub APK'sında ne
-    // bağımlılık ne de sınıf bulunur (tasarım §5, §16).
-    "playImplementation"(libs.billing)
+    // Güncelleme akışı dağıtım kanalının kendisi: sürüm GitHub'dan denetlenir,
+    // APK indirilir ve sistem kurulum ekranına verilir.
+    implementation(project(":core:update"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
