@@ -96,6 +96,7 @@ internal fun MobileUpdateSection(
                 )
 
                 MobileUpdateState.Idle,
+                MobileUpdateState.UpToDate,
                 is MobileUpdateState.Failed,
                 -> NovaPill(
                     label = "Denetle",
@@ -109,6 +110,7 @@ internal fun MobileUpdateSection(
 
 private fun updateSubtitle(state: MobileUpdateState): String = when (state) {
     MobileUpdateState.Idle -> "Güncellemeyi denetle"
+    MobileUpdateState.UpToDate -> "Başka sürüm yok"
     MobileUpdateState.Checking -> "Yeni sürüm aranıyor"
     is MobileUpdateState.Available -> {
         val size = sizeLabel(state.info.apkSize)

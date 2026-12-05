@@ -28,6 +28,9 @@ import okhttp3.OkHttpClient
 /** Mobil uygulamanın güncelleme akışı; "Daha → Güncelleme" bunu çizer. */
 sealed interface MobileUpdateState {
     data object Idle : MobileUpdateState
+
+    /** Düğmeye basıldı ve daha yeni sürüm yok. */
+    data object UpToDate : MobileUpdateState
     data class Available(val info: UpdateInfo) : MobileUpdateState
     data object Checking : MobileUpdateState
     data class Downloading(val fraction: Float) : MobileUpdateState
@@ -73,8 +76,12 @@ class MobileUpdateViewModel(
     private var permissionAsked = false
 
     /**
-     * Sürümü denetler. [force] değilse son denetim 24 saatten yeniyse ağa
-     * hiç çıkılmaz. Ağ hatası sessizdir: açılışta kullanıcı hata görmez.
+     * Sürümü denetler. [force] değilse son başarılı denetim 24 saatten yeni
+     * olduğu sürece ağa çıkılmaz; başarısız denetim sayacı işaretlemez, yoksa
+     * tek bir çevrimdışı açılış bir sonraki denetimi bir gün geciktirir.
+     *
+     * Kendiliğinden denetim sessizdir (açılışta hata göstermeyiz); düğmeye
+     * basan kullanıcı ise sonuç bekler: "başka sürüm yok" ya da hata yazılır.
      */
     fun check(force: Boolean = false) {
         viewModelScope.launch {
@@ -84,10 +91,14 @@ class MobileUpdateViewModel(
                 if (last != null && now - last < DAY_MS) return@launch
             }
             _state.value = MobileUpdateState.Checking
-            val info = runCatching { checker.latest() }.getOrNull()
-            graph.preferences.setUpdateLastCheck(now)
+            val result = runCatching { checker.latest() }
+            if (result.isSuccess) graph.preferences.setUpdateLastCheck(now)
+            val info = result.getOrNull()
             _state.value = when {
                 info != null && isNewer(info.version, versionName) -> MobileUpdateState.Available(info)
+                info != null && force -> MobileUpdateState.UpToDate
+                info != null -> MobileUpdateState.Idle
+                force -> MobileUpdateState.Failed("Sürüm denetlenemedi")
                 else -> MobileUpdateState.Idle
             }
         }
