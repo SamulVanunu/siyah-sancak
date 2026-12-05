@@ -455,7 +455,7 @@ private fun LiveHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
         NovaPill(
-            label = if (state.favoritesOnly) "★ Favoriler" else "☆ Favoriler",
+            label = if (state.favoritesOnly) "★ Nöbet" else "☆ Nöbet",
             onClick = onToggleFavorites,
             selected = state.favoritesOnly,
             testTag = "toggle-favorites",

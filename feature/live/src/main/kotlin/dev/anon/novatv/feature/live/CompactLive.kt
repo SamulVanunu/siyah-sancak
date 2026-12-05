@@ -393,7 +393,7 @@ private fun GroupChips(
         }
         item(key = "chip-favorites") {
             NovaPill(
-                label = if (favoritesOnly) "★ Favoriler" else "☆ Favoriler",
+                label = if (favoritesOnly) "★ Nöbet" else "☆ Nöbet",
                 onClick = onToggleFavorites,
                 selected = favoritesOnly,
                 filled = true,
