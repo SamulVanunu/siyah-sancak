@@ -170,7 +170,7 @@ fun NovaPill(
     }
 }
 
-/** Küçük durum rozeti: "AKTİF", "XTREAM", "ARŞİV 7G" gibi. */
+/** Küçük durum rozeti: "AKTİF", "XTREAM", "TEKRAR 7G" gibi. */
 @Composable
 fun NovaBadge(
     text: String,

@@ -173,7 +173,7 @@ private fun CompactGuideList(
                 enabled = !state.syncing,
                 testTag = "epg-refresh",
             )
-            NovaPill(label = "Canlı TV", onClick = onBack, testTag = "epg-back")
+            NovaPill(label = "Yayın", onClick = onBack, testTag = "epg-back")
         }
 
         Spacer(Modifier.height(10.dp))

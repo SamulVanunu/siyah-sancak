@@ -85,7 +85,7 @@ fun SeriesDetailScreen(
                     selected = state.favorite,
                     testTag = "series-favorite",
                 )
-                NovaPill(label = "Kütüphane", onClick = onBack, testTag = "series-back")
+                NovaPill(label = "Arşiv", onClick = onBack, testTag = "series-back")
             }
 
             Spacer(Modifier.height(12.dp))

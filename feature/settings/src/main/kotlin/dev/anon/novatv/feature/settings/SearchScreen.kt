@@ -112,7 +112,7 @@ private fun TvSearch(
                         style = NovaType.Title,
                     )
                 }
-                NovaPill(label = "Canlı TV", onClick = onBack, testTag = "search-back")
+                NovaPill(label = "Yayın", onClick = onBack, testTag = "search-back")
             }
 
             Spacer(Modifier.height(12.dp))

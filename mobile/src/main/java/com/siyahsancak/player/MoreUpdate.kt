@@ -13,7 +13,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.anon.novatv.app.common.NovaApplication
 
 /**
- * "Daha" ekranının güncelleme bölümü.
+ * "Karargâh" ekranının güncelleme bölümü.
  *
  * Kendi dağıtım kanalımız: sürüm GitHub'dan denetlenir, APK indirilir, SHA-256
  * doğrulanır ve sistem kurulum ekranına verilir. Sessiz kurulum yok; onay

@@ -94,7 +94,7 @@ internal fun CompactRecordings(
                         testTag = "recordings-refresh",
                     )
                     NovaPill(
-                        label = "Canlı TV",
+                        label = "Yayın",
                         onClick = onBack,
                         modifier = Modifier.heightIn(min = 48.dp),
                         testTag = "recordings-back",

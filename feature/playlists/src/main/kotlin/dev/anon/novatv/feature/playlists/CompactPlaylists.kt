@@ -163,7 +163,7 @@ private fun CompactPlaylistsHeader(
                 accent = true,
                 testTag = "add-source",
             )
-            CompactPill(label = "Canlı TV", onClick = onBackToLive, testTag = "back-to-live")
+            CompactPill(label = "Yayın", onClick = onBackToLive, testTag = "back-to-live")
         }
     }
 }

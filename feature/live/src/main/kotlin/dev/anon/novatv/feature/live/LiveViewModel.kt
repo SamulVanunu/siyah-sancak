@@ -52,7 +52,7 @@ data class LiveUiState(
     /**
      * Başlıktaki "N kanal" sayısı: gösterilen listeye karşılık gelmeli.
      * Favori süzgeci açıkken grup sayısı yazılırsa başlık yalan söyler
-     * ("Favoriler" altında kaynağın tüm kanalları). Favori + grup birlikte
+     * ("Nöbet" altında kaynağın tüm kanalları). Favori + grup birlikte
      * süzüldüğünde elimizde tam sayı yok; sayıyı göstermeyiz. Aynı şey arama
      * için de geçerli: süzülmüş listenin toplamı burada tutulmuyor, o yüzden
      * arama varken grup sayısı yazılmaz.

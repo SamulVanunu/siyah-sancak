@@ -114,7 +114,7 @@ private fun TvRecordings(
                     )
                 }
                 NovaPill(label = "Yenile", onClick = onRefresh, testTag = "recordings-refresh")
-                NovaPill(label = "Canlı TV", onClick = onBack, testTag = "recordings-back")
+                NovaPill(label = "Yayın", onClick = onBack, testTag = "recordings-back")
             }
 
             Spacer(Modifier.height(12.dp))

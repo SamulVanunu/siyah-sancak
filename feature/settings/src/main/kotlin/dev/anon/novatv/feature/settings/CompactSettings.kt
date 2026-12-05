@@ -289,9 +289,9 @@ private fun CompactSettingsHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CompactSettingPill(label = "Profiller", onClick = onProfiles, testTag = "settings-profiles")
+            CompactSettingPill(label = "Kadro", onClick = onProfiles, testTag = "settings-profiles")
             CompactSettingPill(label = "Ara", onClick = onSearch, testTag = "settings-search")
-            CompactSettingPill(label = "Canlı TV", onClick = onBack, testTag = "settings-back")
+            CompactSettingPill(label = "Yayın", onClick = onBack, testTag = "settings-back")
         }
     }
 }

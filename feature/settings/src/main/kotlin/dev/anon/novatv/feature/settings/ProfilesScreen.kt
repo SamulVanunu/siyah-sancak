@@ -196,7 +196,7 @@ private fun TvProfiles(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    NovaLabel("Profiller")
+                    NovaLabel("Kadro")
                     Text(text = "Kim izliyor?", style = NovaType.Title)
                 }
                 NovaPill(label = "Yeni profil", onClick = onAdd, testTag = "profile-add")

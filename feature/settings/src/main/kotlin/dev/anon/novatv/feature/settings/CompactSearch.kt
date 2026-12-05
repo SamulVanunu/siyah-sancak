@@ -113,7 +113,7 @@ internal fun CompactSearch(
                     )
                 }
                 NovaPill(
-                    label = "Canlı TV",
+                    label = "Yayın",
                     onClick = onBack,
                     modifier = Modifier.heightIn(min = CompactSearchControlHeight),
                     testTag = "search-back",

@@ -145,7 +145,7 @@ internal fun CompactProfiles(
 @Composable
 private fun CompactProfilesHeader(onAdd: () -> Unit, onBack: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        NovaLabel("Profiller")
+        NovaLabel("Kadro")
         Text(text = "Kim izliyor?", style = NovaType.Title)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),

@@ -209,7 +209,7 @@ private fun TvMultiWall(
                     selected = state.layout == 4,
                     testTag = "multiwall-4",
                 )
-                NovaPill(label = "Canlı TV", onClick = onBack, testTag = "multiwall-back")
+                NovaPill(label = "Yayın", onClick = onBack, testTag = "multiwall-back")
             }
 
             Spacer(Modifier.height(10.dp))

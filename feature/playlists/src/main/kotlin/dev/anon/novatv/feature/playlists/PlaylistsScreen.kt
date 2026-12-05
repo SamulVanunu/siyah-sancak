@@ -157,7 +157,7 @@ private fun TvPlaylists(
                 }
                 Spacer(Modifier.weight(1f))
                 NovaPill(
-                    label = "Canlı TV",
+                    label = "Yayın",
                     onClick = onBackToLive,
                     testTag = "back-to-live",
                 )

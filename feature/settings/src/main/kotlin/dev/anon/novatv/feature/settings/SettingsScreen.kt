@@ -157,9 +157,9 @@ private fun TvSettings(
                     NovaLabel("Ayarlar")
                     Text(text = "Görünüm ve sistem", style = NovaType.Title)
                 }
-                NovaPill(label = "Profiller", onClick = onProfiles, testTag = "settings-profiles")
+                NovaPill(label = "Kadro", onClick = onProfiles, testTag = "settings-profiles")
                 NovaPill(label = "Ara", onClick = onSearch, testTag = "settings-search")
-                NovaPill(label = "Canlı TV", onClick = onBack, testTag = "settings-back")
+                NovaPill(label = "Yayın", onClick = onBack, testTag = "settings-back")
             }
 
             Spacer(Modifier.height(10.dp))

@@ -305,7 +305,7 @@ private fun CompactHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (state.favoritesOnly) "Favoriler" else "Canlı TV",
+                    text = if (state.favoritesOnly) "Nöbet Listesi" else "Yayın",
                     style = NovaType.Title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

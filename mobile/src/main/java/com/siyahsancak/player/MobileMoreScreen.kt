@@ -29,7 +29,7 @@ import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
 
 /**
- * "Daha" sekmesinin menüsü.
+ * "Karargâh" sekmesinin menüsü.
  *
  * Sekme sayısı beşte kalırken ekran sayısı artıyor; arama, çoklu ekran,
  * kaynak yönetimi ve ayarlar bu tek menüden açılır. Satırlar Ayarlar
@@ -60,7 +60,7 @@ fun MobileMoreScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NovaLabel("Daha")
+                NovaLabel("Karargâh")
                 Text(text = "Araçlar ve ayarlar", style = NovaType.Title)
             }
 

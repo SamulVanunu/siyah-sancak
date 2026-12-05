@@ -100,7 +100,7 @@ internal fun CompactMultiWall(
                         testTag = "multiwall-4",
                     )
                     NovaPill(
-                        label = "Canlı TV",
+                        label = "Yayın",
                         onClick = onBack,
                         modifier = Modifier.heightIn(min = 48.dp),
                         testTag = "multiwall-back",

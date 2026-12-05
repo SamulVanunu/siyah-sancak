@@ -121,7 +121,7 @@ internal fun CompactLibraryBody(
     ) {
         item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                NovaLabel("Kütüphane")
+                NovaLabel("Arşiv")
                 Text(
                     text = if (state.tab == LibraryTab.MOVIES) "Filmler" else "Diziler",
                     style = NovaType.Title,
@@ -584,7 +584,7 @@ internal fun CompactSeriesDetail(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    CompactPill(label = "Kütüphane", onClick = onBack, testTag = "series-back")
+                    CompactPill(label = "Arşiv", onClick = onBack, testTag = "series-back")
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

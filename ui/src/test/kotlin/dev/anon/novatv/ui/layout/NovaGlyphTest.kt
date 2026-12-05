@@ -7,11 +7,11 @@ class NovaGlyphTest {
     @Test
     fun `her sekme farkli glif tasir`() {
         val tabs = listOf(
-            NovaTab("live", "Canlı", "tab-live", NovaGlyph.Live),
+            NovaTab("live", "Yayın", "tab-live", NovaGlyph.Live),
             NovaTab("guide", "Rehber", "tab-guide", NovaGlyph.Guide),
-            NovaTab("library", "Kütüphane", "tab-library", NovaGlyph.Library),
+            NovaTab("library", "Arşiv", "tab-library", NovaGlyph.Library),
             NovaTab("recordings", "Kayıtlar", "tab-recordings", NovaGlyph.Recordings),
-            NovaTab("more", "Daha", "tab-more", NovaGlyph.More),
+            NovaTab("more", "Karargâh", "tab-more", NovaGlyph.More),
         )
         assertEquals(5, tabs.map { it.glyph }.toSet().size)
     }

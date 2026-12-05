@@ -315,7 +315,7 @@ private fun EpgHeader(
             enabled = !state.syncing,
             testTag = "epg-refresh",
         )
-        NovaPill(label = "Canlı TV", onClick = onBack, testTag = "epg-back")
+        NovaPill(label = "Yayın", onClick = onBack, testTag = "epg-back")
     }
 }
 
@@ -445,7 +445,7 @@ private fun ChannelCell(channel: Channel, hasPrograms: Boolean, modifier: Modifi
             }
             if (channel.hasArchive) {
                 NovaBadge(
-                    text = if (channel.archiveDays > 0) "ARŞİV ${channel.archiveDays}G" else "ARŞİV",
+                    text = if (channel.archiveDays > 0) "TEKRAR ${channel.archiveDays}G" else "TEKRAR",
                     color = NovaColors.AccentText,
                 )
             }

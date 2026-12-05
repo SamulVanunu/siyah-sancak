@@ -387,7 +387,7 @@ private fun LibraryHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            NovaLabel("Kütüphane")
+            NovaLabel("Arşiv")
             Text(
                 text = if (state.tab == LibraryTab.MOVIES) "Filmler" else "Diziler",
                 style = NovaType.Title,
@@ -427,7 +427,7 @@ private fun LibraryHeader(
             enabled = !state.syncing,
             testTag = "library-refresh",
         )
-        NovaPill(label = "Canlı TV", onClick = onBack, testTag = "library-back")
+        NovaPill(label = "Yayın", onClick = onBack, testTag = "library-back")
 
         NovaTextFieldTheme {
             OutlinedTextField(

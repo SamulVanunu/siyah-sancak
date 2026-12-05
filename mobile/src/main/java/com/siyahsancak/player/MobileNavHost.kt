@@ -135,19 +135,19 @@ private object MobileTabs {
 }
 
 /**
- * "Daha" menüsünün rotası. Sekme anahtarı [MobileTabs.MORE] ile karışmasın
+ * "Karargâh" menüsünün rotası. Sekme anahtarı [MobileTabs.MORE] ile karışmasın
  * diye ayrı bir dize; rota yalnız telefondadır, `Routes` (iki uygulamanın
  * ortak sabitleri) bu ekranı bilmez.
  */
 private const val MORE_ROUTE = "more-menu"
 
-/** Beş sekme: Canlı, Rehber, Kütüphane, Kayıtlar, Daha. */
+/** Beş sekme: Yayın, Rehber, Arşiv, Kayıtlar, Karargâh. */
 private val Tabs = listOf(
-    NovaTab(key = MobileTabs.LIVE, label = "Canlı", testTag = "tab-live", glyph = NovaGlyph.Live),
+    NovaTab(key = MobileTabs.LIVE, label = "Yayın", testTag = "tab-live", glyph = NovaGlyph.Live),
     NovaTab(key = MobileTabs.GUIDE, label = "Rehber", testTag = "tab-guide", glyph = NovaGlyph.Guide),
-    NovaTab(key = MobileTabs.LIBRARY, label = "Kütüphane", testTag = "tab-library", glyph = NovaGlyph.Library),
+    NovaTab(key = MobileTabs.LIBRARY, label = "Arşiv", testTag = "tab-library", glyph = NovaGlyph.Library),
     NovaTab(key = MobileTabs.RECORDINGS, label = "Kayıtlar", testTag = "tab-recordings", glyph = NovaGlyph.Recordings),
-    NovaTab(key = MobileTabs.MORE, label = "Daha", testTag = "tab-more", glyph = NovaGlyph.More),
+    NovaTab(key = MobileTabs.MORE, label = "Karargâh", testTag = "tab-more", glyph = NovaGlyph.More),
 )
 
 /**
@@ -229,7 +229,7 @@ fun MobileNavHost(graph: NovaGraph) {
         } else if (selectedTab != MobileTabs.LIVE) {
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    // Ayarlar "Daha" sekmesinin üstünde durur: Geri önce menüye
+                    // Ayarlar "Karargâh" sekmesinin üstünde durur: Geri önce menüye
                     // döner. Sekme kökündeyken Geri Canlı'ya iner. Tek adımda
                     // Canlı'ya inmek menüyü atlıyordu.
                     val route = navController.currentDestination?.route
@@ -1100,7 +1100,7 @@ internal fun tabForRoute(route: String?): String? = when (route) {
     LibraryRoutes.ROUTE -> MobileTabs.LIBRARY
     RecordingsRoutes.ROUTE -> MobileTabs.RECORDINGS
     MORE_ROUTE -> MobileTabs.MORE
-    // Ayarlar menüden açılır; menüye bağlı olduğu için "Daha" sekmesi seçili kalır.
+    // Ayarlar menüden açılır; menüye bağlı olduğu için "Karargâh" sekmesi seçili kalır.
     SettingsRoutes.SETTINGS -> MobileTabs.MORE
     else -> null
 }

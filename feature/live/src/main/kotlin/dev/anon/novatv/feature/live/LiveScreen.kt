@@ -420,7 +420,7 @@ private fun LiveHeader(
     // hesaba katar (eskiden "Favoriler" başlığı altında kaynağın tümü yazardı).
     val groupCount = state.visibleChannelCount
     Column(modifier = Modifier.fillMaxWidth()) {
-        NovaLabel(if (state.favoritesOnly) "Favoriler" else "Canlı TV")
+        NovaLabel(if (state.favoritesOnly) "Nöbet Listesi" else "Yayın")
         // Profil +18'i gizliyorsa kaybolan kanalların nedeni belirtilir.
         state.adultNote?.let { note ->
             Text(
@@ -434,7 +434,7 @@ private fun LiveHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = if (state.favoritesOnly) "Favoriler" else state.selectedGroupLabel,
+                text = if (state.favoritesOnly) "Nöbet" else state.selectedGroupLabel,
                 style = NovaType.Title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -720,7 +720,7 @@ private fun LiveMenuDialog(
         NovaPanel(width = 380.dp) {
             NovaLabel("Menü")
             NovaPill(
-                label = "Kütüphane",
+                label = "Arşiv",
                 onClick = onLibrary,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "open-library",
