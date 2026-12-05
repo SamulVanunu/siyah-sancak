@@ -41,6 +41,10 @@ abstract class PlaylistDao {
     @Query("UPDATE playlist SET lastError = :message WHERE id = :id")
     abstract suspend fun setLastError(id: Long, message: String?)
 
+    /** Kaynağın kendi bildirdiği rehber adresi kullanıcı alanını doldurmuyorsa yazılır. */
+    @Query("UPDATE playlist SET epgUrl = :url WHERE id = :id")
+    abstract suspend fun setEpgUrl(id: Long, url: String?)
+
     @Transaction
     open suspend fun upsert(entity: PlaylistEntity): Long {
         if (entity.id == 0L) return insert(entity)

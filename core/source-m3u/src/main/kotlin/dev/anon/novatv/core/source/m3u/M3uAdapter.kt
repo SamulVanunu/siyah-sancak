@@ -23,18 +23,21 @@ class M3uAdapter(
     private val baseUrl: String,
 ) : SourceAdapter {
 
-    override val type = PlaylistType.M3U
-
     private val headers: Map<String, String> = buildMap {
         playlist.userAgent?.let { put("User-Agent", it) }
         playlist.referer?.let { put("Referer", it) }
     }
 
+    /** [live] sırasında listede başlıktan okunan rehber adresi (bkz. [discoveredEpgUrl]). */
+    private var discoveredEpg: String? = null
+
+    override val type = PlaylistType.M3U
+
     override suspend fun authenticate(): SourceAccount = SourceAccount(status = "Active")
 
     override suspend fun live(onProgress: (Int) -> Unit): List<Channel> {
         val channels = ArrayList<Channel>()
-        http.openStream(baseUrl, headers).use { response ->
+        val meta = http.openStream(baseUrl, headers).use { response ->
             val body = response.body ?: throw SourceNetworkException("M3U yanıtı boş")
             body.byteStream().use { stream ->
                 M3uParser().parse(playlist.id, stream) { channel ->
@@ -43,6 +46,7 @@ class M3uAdapter(
                 }
             }
         }
+        discoveredEpg = meta.tvgUrl
         return channels
     }
 
@@ -50,8 +54,15 @@ class M3uAdapter(
 
     override suspend fun series(): List<Series> = emptyList()
 
+    /**
+     * Kullanıcının girdiği adres önceliklidir; alan boşsa listenin başlığında
+     * bildirilen adres kullanılır (bkz. [discoveredEpgUrl]).
+     */
     override suspend fun epg(): EpgSource? =
-        playlist.epgUrl?.takeIf { it.isNotBlank() }?.let { EpgSource(url = it, headers = headers) }
+        (playlist.epgUrl?.takeIf { it.isNotBlank() } ?: discoveredEpg?.takeIf { it.isNotBlank() })
+            ?.let { EpgSource(url = it, headers = headers) }
+
+    override suspend fun discoveredEpgUrl(): String? = discoveredEpg
 
     override fun streamUrl(channel: Channel, format: StreamFormat): String =
         resolve(channel.remoteId)

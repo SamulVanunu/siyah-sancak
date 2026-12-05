@@ -19,9 +19,11 @@ Aynı gövdeden iki uygulama çıkar, yan yana kurulur:
 
 ## Özellikler
 
-- Canlı TV, gruplar, favoriler, arşiv; kumandayla kanal geçişi (TV) ve 2,5 sn
-  kanal bandı.
+- Canlı TV, gruplar, nöbet listesi (favoriler), arşiv; kumandayla kanal geçişi
+  (TV) ve 2,5 sn kanal bandı.
 - Rehber (EPG): TV'de ızgara, telefonda "şimdi/sıradaki" listesi + detay.
+  M3U listeleri rehber adresini başlıkta (`url-tvg`) bildirirse ve kullanıcı
+  EPG alanını boş bıraktıysa adres otomatik olarak kaynak kaydına işlenir.
 - Film/dizi kütüphanesi, arama, kayıtlar, çoklu ekran (telefon 2, TV 4 kutu).
 - Karakter profilleri: her profilin kendi PIN'i ve yaş sınırı vardır; +18
   içerik sınırı düşük profilde hiç görünmez. Ebeveyn kilidi her sürümde ücretsizdir.

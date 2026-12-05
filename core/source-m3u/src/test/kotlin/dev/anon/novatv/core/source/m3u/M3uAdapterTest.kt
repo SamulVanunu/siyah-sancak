@@ -55,6 +55,26 @@ class M3uAdapterTest {
     }
 
     @Test
+    fun headerEpgUrlIsDiscoveredByLiveAndUsedAsFallback() = runBlocking {
+        // Listeler rehber adresini genelde başlıkta taşır; kullanıcı alanı boş
+        // bırakırsa o adres kullanılmalı.
+        assertNull(adapter.epg())
+        server.enqueue(
+            MockResponse().setBody(
+                buildString {
+                    appendLine("""#EXTM3U url-tvg="http://epg.example/guide.xml"""")
+                    appendLine("#EXTINF:-1 group-title=\"G\",Kanal 1")
+                    appendLine("http://a/1.ts")
+                },
+            ),
+        )
+
+        assertEquals(1, adapter.live().size)
+        assertEquals("http://epg.example/guide.xml", adapter.discoveredEpgUrl())
+        assertEquals("http://epg.example/guide.xml", adapter.epg()?.url)
+    }
+
+    @Test
     fun streamUrlIsTheChannelUrlAndCatchupIsNull() {
         val channel = Channel(playlistId = 3, remoteId = "http://a/1.ts", name = "A", groupName = "G")
         assertEquals("http://a/1.ts", adapter.streamUrl(channel, StreamFormat.TS))

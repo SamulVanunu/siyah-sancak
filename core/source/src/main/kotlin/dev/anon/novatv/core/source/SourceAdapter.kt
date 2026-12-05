@@ -26,6 +26,14 @@ interface SourceAdapter {
     suspend fun series(): List<Series>
     suspend fun epg(): EpgSource?
 
+    /**
+     * Kaynağın kendi bildirdiği rehber adresi — ör. M3U başlığındaki
+     * `url-tvg`/`x-tvg-url`. Yalnız [live] çağrıldıktan sonra bilinir;
+     * kullanıcı EPG alanını boş bıraktıysa senkron bunu kaynak kaydına yazar.
+     * Bildirim yoksa `null`.
+     */
+    suspend fun discoveredEpgUrl(): String? = null
+
     /** Dizi sezon/bölüm ağacı; desteklemeyen kaynaklar `null` döner. */
     suspend fun seriesInfo(seriesId: String): SeriesInfo? = null
 

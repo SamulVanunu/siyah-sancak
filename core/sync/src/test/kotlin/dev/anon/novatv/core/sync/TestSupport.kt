@@ -59,6 +59,8 @@ class FakeAdapter(
     var authFailure: Throwable? = null,
     var liveFailure: Throwable? = null,
     var liveDelayMs: Long = 0,
+    /** Kaynağın kendi bildirdiği rehber adresi (M3U başlığı gibi) taklidi. */
+    var discoveredEpg: String? = null,
 ) : SourceAdapter {
 
     override val type = PlaylistType.XTREAM
@@ -88,6 +90,7 @@ class FakeAdapter(
     override suspend fun vod(): List<Movie> = emptyList()
     override suspend fun series(): List<Series> = emptyList()
     override suspend fun epg(): EpgSource? = null
+    override suspend fun discoveredEpgUrl(): String? = discoveredEpg
 
     override fun streamUrl(channel: Channel, format: StreamFormat): String =
         "http://stream/${channel.remoteId}.${when (format) {
@@ -124,7 +127,12 @@ fun testPreferenceStore(): PreferenceStore {
     )
 }
 
-suspend fun seedPlaylist(db: NovaDatabase, id: Long = 1, active: Boolean = true) {
+suspend fun seedPlaylist(
+    db: NovaDatabase,
+    id: Long = 1,
+    active: Boolean = true,
+    epgUrl: String? = null,
+) {
     db.playlistDao().upsert(
         PlaylistEntity(
             id = id,
@@ -132,7 +140,7 @@ suspend fun seedPlaylist(db: NovaDatabase, id: Long = 1, active: Boolean = true)
             name = "Kaynak $id",
             baseUrl = "http://localhost:$id",
             username = "demo",
-            epgUrl = null,
+            epgUrl = epgUrl,
             userAgent = null,
             isActive = active,
             sortOrder = id.toInt(),

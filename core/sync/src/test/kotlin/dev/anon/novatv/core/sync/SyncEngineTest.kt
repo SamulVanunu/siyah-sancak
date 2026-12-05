@@ -53,6 +53,32 @@ class SyncEngineTest {
     }
 
     @Test
+    fun epgUrlFromPlaylistHeaderIsStoredWhenUserLeftFieldEmpty() = runTest {
+        // M3U başlığı `url-tvg` bildirir, kullanıcı EPG alanını doldurmaz:
+        // adres kaynak kaydına işlenmezse rehber sonsuza dek boş kalır.
+        seedPlaylist(db)
+        credentials.put(1, demoCredentials())
+        fake.channels = listOf(channel(remoteId = "10", name = "TRT 1"))
+        fake.discoveredEpg = "http://epg.example/guide.xml"
+
+        assertEquals(SyncState.OK, engine.sync(1))
+
+        assertEquals("http://epg.example/guide.xml", db.playlistDao().byId(1)!!.epgUrl)
+    }
+
+    @Test
+    fun userProvidedEpgUrlIsNeverOverwritten() = runTest {
+        seedPlaylist(db, epgUrl = "http://kullanici.example/guide.xml")
+        credentials.put(1, demoCredentials())
+        fake.channels = listOf(channel(remoteId = "10", name = "TRT 1"))
+        fake.discoveredEpg = "http://epg.example/guide.xml"
+
+        assertEquals(SyncState.OK, engine.sync(1))
+
+        assertEquals("http://kullanici.example/guide.xml", db.playlistDao().byId(1)!!.epgUrl)
+    }
+
+    @Test
     fun authFailureMarksFailedAndKeepsOldChannels() = runTest {
         seedPlaylist(db)
         credentials.put(1, demoCredentials())

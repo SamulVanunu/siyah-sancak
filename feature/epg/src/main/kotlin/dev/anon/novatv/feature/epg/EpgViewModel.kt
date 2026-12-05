@@ -230,7 +230,18 @@ class EpgViewModel(
             val from = dayStart(offset)
             repository.guide(from = from, to = from + EpgRepository.DAY_MS)
                 .collectLatest { rows ->
-                    _state.update { it.copy(rows = rows, loading = false) }
+                    _state.update {
+                        it.copy(
+                            rows = rows,
+                            loading = false,
+                            // Program verisi geldiğinde önceki "senkron atlandı"
+                            // yazısı ekranda kalmasın: kaynak sonradan EPG
+                            // vermeye başlayabilir (kullanıcı adresi doldurur ya
+                            // da liste başlığı bildirir) ve satırlar dolmuşken
+                            // uyarı yanlış bilgi olur.
+                            message = if (rows.isNotEmpty()) null else it.message,
+                        )
+                    }
                 }
         }
     }

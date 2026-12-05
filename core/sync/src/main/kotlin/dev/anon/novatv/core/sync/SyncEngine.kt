@@ -95,6 +95,14 @@ class SyncEngine(
 
             // Film/dizi ve rehber isteğe bağlı: biri başarısız olsa da kanal
             // listesi geçerli kalır, kullanıcı canlı TV'yi izlemeye devam eder.
+            // M3U başlığı rehber adresini bildirip kullanıcı EPG alanını boş
+            // bıraktıysa adresi kaynak kaydına işle: aksi halde rehber sessizce
+            // boş kalır ve kullanıcının görebileceği bir iz kalmaz.
+            if (playlist.epgUrl.isNullOrBlank()) {
+                adapter.discoveredEpgUrl()?.takeIf { it.isNotBlank() }?.let { url ->
+                    db.playlistDao().setEpgUrl(playlistId, url)
+                }
+            }
             library?.let { repo ->
                 emit(SyncEvent.Progress(playlistId, SyncStage.LIBRARY, done = 0))
                 runCatching { repo.sync(playlistId) }
