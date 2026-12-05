@@ -26,7 +26,7 @@ Aynı gövdeden iki uygulama çıkar, yan yana kurulur:
 - Karakter profilleri: her profilin kendi PIN'i ve yaş sınırı vardır; +18
   içerik sınırı düşük profilde hiç görünmez. Ebeveyn kilidi her sürümde ücretsizdir.
 - Kaynak başına özel `User-Agent` ve `Referer` (bazı paneller varsayılanı kabul etmez).
-- Yedek al / geri yükle — yalnız görünüm ve profil adları; kaynaklar taşınmaz.
+- Yedek al / geri yükle — yalnız görünüm ve kadro bilgisi; kaynaklar taşınmaz.
 - Uygulama içi güncelleme: GitHub sürümlerini denetler, APK'yı SHA-256 ile
   doğrular ve sistem kurulum ekranına verir. Sessiz kurulum yoktur.
 
@@ -43,6 +43,10 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew \
 - `mobile/build/outputs/apk/release/mobile-release.apk` — telefon/tablet
 - `app/build/outputs/apk/release/app-release.apk` — TV, yan yükleme
 
+Telefon sürümünde R8 ve kaynak küçültme açıktır (`mobile/proguard-rules.pro`):
+APK yan yüklemeye gittiği için boyut ilk izlenimdir — 14,6 MB yerine ~3,9 MB.
+TV derlemesi küçültülmez; dağıtımı yoktur.
+
 Çeşni yoktur; tek dağıtım kanalı bu deponun GitHub sürümleridir. Release imzası
 `keystore.properties` varsa uygulanır (bkz. `keystore.properties.example`, anahtar
 üretimi `tools/make-keystore.sh`). Dosya yoksa APK imzasız derlenir ve kurulum
@@ -51,15 +55,22 @@ ekranı kabul etmez.
 ## Yayınlama
 
 ```bash
-mkdir -p /tmp/siyah-sancak
+mkdir -p ~/Downloads/siyah-sancak
 cp mobile/build/outputs/apk/release/mobile-release.apk \
-   /tmp/siyah-sancak/SiyahSancak-1.0.apk
-cd /tmp/siyah-sancak && sha256sum SiyahSancak-1.0.apk > SHA256SUMS.txt
+   ~/Downloads/siyah-sancak/SiyahSancak-1.0.apk
+cd ~/Downloads/siyah-sancak && sha256sum SiyahSancak-1.0.apk > SHA256SUMS.txt
+
+gh release create v1.0 \
+  ~/Downloads/siyah-sancak/SiyahSancak-1.0.apk \
+  ~/Downloads/siyah-sancak/SHA256SUMS.txt \
+  --title "Siyah Sancak 1.0" --notes-file NOTES.md
 ```
 
 GitHub sürümüne ikisi birlikte konur. `SHA256SUMS.txt` uygulama içindeki indirme
 doğrulmasının okuduğu dosyadır; adı ve APK adı sabittir
-(`SiyahSancak-<sürüm>.apk` — bkz. `core/update/ReleaseJson.kt`).
+(`SiyahSancak-<sürüm>.apk` — bkz. `core/update/ReleaseJson.kt`). Denetim adresi
+`SamulVanunu/siyah-sancak` deposunun `latest` sürümüdür: depo yeniden
+adlandırılmadan uygulama güncelleme bulamaz.
 
 ## Test
 
