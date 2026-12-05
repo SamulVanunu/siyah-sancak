@@ -75,8 +75,8 @@ fun ProfileSeal(
 fun sealColor(emblem: Emblem): Color = when (emblem) {
     Emblem.SEAL -> Color(0xFFE9E7E2)     // kemik
     Emblem.QUILL -> Color(0xFF93A2B4)    // çelik mavisi
-    Emblem.CHEVRON -> Color(0xFFC99A3C)  // pirinç
-    Emblem.CRESCENT -> Color(0xFF8C9A6A) // zeytin
+    Emblem.CHEVRON -> Color(0xFFB9A88C)  // küf pirinci
+    Emblem.CRESCENT -> Color(0xFF8FA08C) // adaçayı grisi
     Emblem.DOT -> Color(0xFF8A8D92)      // arduvaz
 }
 

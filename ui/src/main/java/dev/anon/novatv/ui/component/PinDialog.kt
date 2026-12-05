@@ -68,7 +68,7 @@ fun PinDialog(
             Text(
                 text = dots(digits),
                 style = NovaType.Display.copy(fontSize = 30.sp, letterSpacing = 10.sp),
-                color = if (error) NovaColors.Danger else NovaColors.Accent,
+                color = if (error) NovaColors.Danger else NovaColors.AccentText,
                 modifier = Modifier.fillMaxWidth().testTag("pin-dots"),
                 textAlign = TextAlign.Center,
             )

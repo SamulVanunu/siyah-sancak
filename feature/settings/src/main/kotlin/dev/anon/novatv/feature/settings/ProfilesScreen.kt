@@ -263,7 +263,7 @@ private fun ProfileRow(
             NovaBadge(text = "PIN", color = NovaColors.AccentText)
         }
         if (profile.isKids) {
-            NovaBadge(text = "ÇOCUK", color = NovaColors.Live)
+            NovaBadge(text = "ÇOCUK", color = NovaColors.Focus)
         }
         profile.maxRating?.let { limit ->
             NovaBadge(text = "$limit+", color = NovaColors.TextMuted)

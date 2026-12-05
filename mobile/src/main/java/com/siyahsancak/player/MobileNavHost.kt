@@ -384,10 +384,11 @@ private fun MobileGraph(
                 onSearch = { navController.navigate(SettingsRoutes.SEARCH) },
                 onMultiwall = { navController.navigate(MultiWallRoutes.of(MOBILE_PANES)) },
                 onSources = { navController.navigate(PlaylistsRoutes.LIST) },
+                onProfiles = { navController.navigate(SettingsRoutes.PROFILES) },
                 onSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
                 onBackup = {
                     if (hasDocumentPicker(context)) {
-                        backupLauncher.launch("zemberek-backup.json")
+                        backupLauncher.launch("siyah-sancak-yedek.json")
                     } else {
                         scope.launch {
                             message = runCatching { graph.backup.backup(null) }
@@ -841,7 +842,7 @@ private fun MobileGraph(
                 onSleepMinutes = viewModel::setSleepMinutes,
                 onBackup = {
                     if (hasDocumentPicker(context)) {
-                        backupLauncher.launch("zemberek-backup.json")
+                        backupLauncher.launch("siyah-sancak-yedek.json")
                     } else {
                         viewModel.setBusy(true)
                         scope.launch { viewModel.backupFinished(graph.backup.backup(null)) }
@@ -967,7 +968,7 @@ private fun SourceOnboardingGate(
                 Text(text = "Henüz kaynak yok", style = NovaType.Title)
                 Text(
                     text = "Kanal listesi eklemek için bir kaynak gerekir. " +
-                        "TV yedeği yalnız görünüm ayarlarını ve profil adlarını " +
+                        "Yedek yalnız görünüm ayarlarını ve kadro bilgisini " +
                         "taşır; kanal listeniz yedekte yer almaz.",
                     style = NovaType.BodyMuted,
                 )
@@ -1007,7 +1008,7 @@ private fun SourceOnboardingGate(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "TV yedeğini geri yükle (görünüm ve profiller)",
+                        text = "Yedeği geri yükle (görünüm ve kadro)",
                         style = NovaType.Body.copy(color = state.contentColor),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

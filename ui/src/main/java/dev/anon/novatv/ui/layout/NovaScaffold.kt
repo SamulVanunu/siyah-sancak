@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import dev.anon.novatv.ui.component.NovaTapSurface
+import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
 
@@ -254,7 +255,7 @@ private fun RailTabItem(
 @Composable
 private fun TabLabel(text: String, color: Color, maxLines: Int, modifier: Modifier = Modifier) {
     Text(
-        text = text.uppercase(),
+        text = text.uppercaseTr(),
         style = NovaType.Label.copy(
             color = color,
             fontSize = 10.sp,

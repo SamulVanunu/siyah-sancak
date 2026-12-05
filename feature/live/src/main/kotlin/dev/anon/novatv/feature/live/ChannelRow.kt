@@ -39,6 +39,7 @@ import androidx.tv.material3.Text
 import coil3.compose.SubcomposeAsyncImage
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.ui.component.NovaRule
+import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
 
@@ -277,7 +278,7 @@ fun ChannelLogo(
 private fun LogoLetter(name: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
-            text = name.firstOrNull()?.uppercase() ?: "?",
+            text = name.firstOrNull()?.uppercaseTr() ?: "?",
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = NovaColors.TextMuted,

@@ -54,6 +54,7 @@ import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
 import dev.anon.novatv.ui.component.NovaTapSurface
+import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
 
@@ -710,7 +711,7 @@ private fun CompactChannelLogo(name: String, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = name.firstOrNull()?.uppercase() ?: "?",
+            text = name.firstOrNull()?.uppercaseTr() ?: "?",
             style = NovaType.Body.copy(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,

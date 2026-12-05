@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
 
@@ -64,7 +65,7 @@ fun NovaBackground(
 @Composable
 fun NovaLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text = text.uppercase(),
+        text = text.uppercaseTr(),
         style = NovaType.Label,
         modifier = modifier,
     )
@@ -110,22 +111,23 @@ fun NovaPill(
         filled && selected -> NovaColors.Focus
         accent -> NovaColors.Accent.copy(alpha = 0.10f)
         selected -> NovaColors.Focus.copy(alpha = 0.07f)
-        danger -> NovaColors.Danger.copy(alpha = 0.10f)
         else -> Color.Transparent
     }
     val idleContent = when {
         !enabled -> NovaColors.TextDim
         filled && selected -> NovaColors.FocusInk
-        accent -> NovaColors.Accent
+        accent -> NovaColors.AccentText
         selected -> NovaColors.Focus
         danger -> NovaColors.Danger
         else -> NovaColors.TextMuted
     }
+    // Yıkıcı eylem kırmızı sözcükle anlatılır; dolgusu ve çerçevesi normal
+    // bırakılır. Liste başına birkaç kırmızı kutu ekranı bağırır, uyarı
+    // etkisini yitirir.
     val idleBorder = when {
         !enabled -> NovaColors.Border.copy(alpha = 0.5f)
         filled && selected -> NovaColors.Focus
         accent -> NovaColors.Accent.copy(alpha = 0.45f)
-        danger -> NovaColors.Danger.copy(alpha = 0.5f)
         selected -> NovaColors.Focus.copy(alpha = 0.55f)
         else -> NovaColors.Border
     }
@@ -189,7 +191,7 @@ fun NovaBadge(
             ),
     ) {
         Text(
-            text = text.uppercase(),
+            text = text.uppercaseTr(),
             style = NovaType.Label.copy(color = color, fontSize = 11.sp, letterSpacing = 1.1.sp),
         )
     }

@@ -45,6 +45,7 @@ fun MobileMoreScreen(
     onSearch: () -> Unit,
     onMultiwall: () -> Unit,
     onSources: () -> Unit,
+    onProfiles: () -> Unit,
     onSettings: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
@@ -79,12 +80,18 @@ fun MobileMoreScreen(
                 )
             }
 
-            Section("Kaynak") {
+            Section("Yönetim") {
                 MoreRow(
                     label = "Kaynaklar",
                     subtitle = "Listeler, güncelleme ve sıralama",
                     onClick = onSources,
                     testTag = "more-sources",
+                )
+                MoreRow(
+                    label = "Kadro",
+                    subtitle = "Kim izliyor, kim neyi görebilir",
+                    onClick = onProfiles,
+                    testTag = "more-profiles",
                 )
                 MoreRow(
                     label = "Ayarlar",
@@ -97,13 +104,13 @@ fun MobileMoreScreen(
             Section("Yedekleme") {
                 MoreRow(
                     label = "Yedek al",
-                    subtitle = "Görünüm ve profil adlarını dosyaya yaz",
+                    subtitle = "Görünüm ve kadro bilgisini dosyaya yaz",
                     onClick = onBackup,
                     testTag = "more-backup",
                 )
                 MoreRow(
                     label = "Geri yükle",
-                    subtitle = "TV yedeğini bu cihaza uygula",
+                    subtitle = "Yedeği bu cihaza uygula",
                     onClick = onRestore,
                     testTag = "more-restore",
                 )

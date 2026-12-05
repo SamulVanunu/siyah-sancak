@@ -66,6 +66,7 @@ import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
 import dev.anon.novatv.ui.focus.tvFieldNavigation
 import dev.anon.novatv.ui.layout.NovaWindow
+import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaTextFieldTheme
 import dev.anon.novatv.ui.theme.NovaType
@@ -529,7 +530,7 @@ fun PosterImage(imageUrl: String?, title: String, modifier: Modifier = Modifier)
     if (imageUrl.isNullOrBlank()) {
         Box(modifier = base, contentAlignment = Alignment.Center) {
             Text(
-                text = title.firstOrNull()?.uppercase() ?: "?",
+                text = title.firstOrNull()?.uppercaseTr() ?: "?",
                 style = NovaType.Display.copy(fontSize = 34.sp, color = NovaColors.TextDim),
             )
         }
@@ -547,7 +548,7 @@ fun PosterImage(imageUrl: String?, title: String, modifier: Modifier = Modifier)
             error = {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = title.firstOrNull()?.uppercase() ?: "?",
+                        text = title.firstOrNull()?.uppercaseTr() ?: "?",
                         style = NovaType.Display.copy(fontSize = 34.sp, color = NovaColors.TextDim),
                     )
                 }

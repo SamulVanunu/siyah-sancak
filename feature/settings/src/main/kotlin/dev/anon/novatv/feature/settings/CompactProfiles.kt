@@ -278,7 +278,7 @@ private fun CompactProfileBadges(profile: Profile, active: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (profile.pinHash != null) NovaBadge(text = "PIN", color = NovaColors.AccentText)
-        if (profile.isKids) NovaBadge(text = "ÇOCUK", color = NovaColors.Live)
+        if (profile.isKids) NovaBadge(text = "ÇOCUK", color = NovaColors.Focus)
         profile.maxRating?.let { limit -> NovaBadge(text = "$limit+", color = NovaColors.TextMuted) }
         if (active) NovaBadge(text = "AKTİF", color = NovaColors.AccentText)
     }
