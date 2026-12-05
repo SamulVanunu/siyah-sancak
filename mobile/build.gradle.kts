@@ -49,7 +49,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Tek dağıtım kanalı yan yükleme: APK kullanıcıya elle iniyor, bu
+            // yüzden sürüm derlemesi küçültülmüş çıkar. R8 + kullanılmayan
+            // kaynakların atılması yalnızca burada; kurallar proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -70,6 +78,11 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // Derleme artıkları: çalışma zamanında okunmaz (Kotlin yansıma veri
+        // dosyaları, coroutine hata ayıklama probu, sürüm etiketleri).
+        resources.excludes += "/kotlin/**"
+        resources.excludes += "/DebugProbesKt.bin"
+        resources.excludes += "/META-INF/*.version"
     }
 }
 
