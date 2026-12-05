@@ -520,8 +520,8 @@ internal fun emptyStateContent(
         action = EmptyStateAction.OpenPlaylists,
     )
     favoritesOnly -> EmptyStateContent(
-        title = "Favori kanal yok",
-        body = "Kanalların üzerinde uzun basıp favorilere ekleyin.",
+        title = "Nöbet listesi boş",
+        body = "Kanalların üzerinde uzun basıp nöbete ekleyin.",
         action = EmptyStateAction.None,
     )
     else -> EmptyStateContent(
@@ -628,7 +628,7 @@ private fun ChannelActionsDialog(
             }
             NovaRule(Modifier.fillMaxWidth())
             NovaPill(
-                label = if (favorite) "Favoriden çıkar" else "Favorilere ekle",
+                label = if (favorite) "Nöbetten çıkar" else "Nöbete ekle",
                 onClick = onFavorite,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "action-favorite",

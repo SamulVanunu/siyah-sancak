@@ -560,7 +560,7 @@ private fun CompactChannelRow(
             }
             CompactGlyphButton(
                 glyph = if (favorite) "★" else "☆",
-                contentDescription = if (favorite) "Favoriden çıkar" else "Favorilere ekle",
+                contentDescription = if (favorite) "Nöbetten çıkar" else "Nöbete ekle",
                 onClick = onToggleFavorite,
                 tint = if (favorite) NovaColors.Accent else NovaColors.TextMuted,
                 testTag = "favorite-$index",

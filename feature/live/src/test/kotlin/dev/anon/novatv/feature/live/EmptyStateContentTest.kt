@@ -23,7 +23,7 @@ class EmptyStateContentTest {
     @Test
     fun `favori suzgeci kaynak pilini gostermez`() {
         val content = emptyStateContent(noSource = false, favoritesOnly = true, query = "")
-        assertEquals("Favori kanal yok", content.title)
+        assertEquals("Nöbet listesi boş", content.title)
         assertEquals(EmptyStateAction.None, content.action)
     }
 
