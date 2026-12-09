@@ -23,15 +23,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -251,23 +255,37 @@ private fun RailTabItem(
  * Dar pencerede beş öğe ~82 dp'ye düşer; etiket sınırsız bırakılırsa komşu
  * öğenin üstüne çizilir. `fillMaxWidth` + tek satır + ellipsis, metni
  * bulunduğu yuvada tutar (dokunma hedefi yüksekliğine dokunulmaz).
+ *
+ * Sistem yazı ölçeği 1,3'e çıkarıldığında 10 sp'lik etiket ~72 dp'lik yuvaya
+ * sığmıyor ve "KARARGÂH" uçtan kırpılıyordu. Ölçek yalnız etikette 1,15 ile
+ * sınırlanır: yazı yine büyür ama beş sekmenin kimliği okunur kalır. Ekran
+ * içeriği bu sınırdan etkilenmez, tam ölçekte basar.
  */
 @Composable
 private fun TabLabel(text: String, color: Color, maxLines: Int, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercaseTr(),
-        style = NovaType.Label.copy(
-            color = color,
-            fontSize = 10.sp,
-            letterSpacing = 0.8.sp,
-        ),
-        maxLines = maxLines,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth(),
-    )
+    val density = LocalDensity.current
+    val labelDensity = remember(density) {
+        Density(density.density, density.fontScale.coerceAtMost(MaxLabelFontScale))
+    }
+    CompositionLocalProvider(LocalDensity provides labelDensity) {
+        Text(
+            text = text.uppercaseTr(),
+            style = NovaType.Label.copy(
+                color = color,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+            ),
+            maxLines = maxLines,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            textAlign = TextAlign.Center,
+            modifier = modifier.fillMaxWidth(),
+        )
+    }
 }
+
+/** Sekme etiketinin yazı ölçeği üst sınırı; beş etiketin yuvaya sığması için. */
+private const val MaxLabelFontScale = 1.15f
 
 /**
  * Tek sekme yüzeyi: alt çubuk ve ray aynı görsel dili paylaşır, yalnız

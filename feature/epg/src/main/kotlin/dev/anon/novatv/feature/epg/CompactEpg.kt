@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -138,6 +140,34 @@ internal fun CompactEpg(
     }
 }
 
+/** Rehber başlığı: etiket + gün adı. */
+@Composable
+private fun GuideHeaderTitle(state: EpgUiState) {
+    NovaLabel("Rehber")
+    Text(
+        text = state.dayLabel,
+        style = NovaType.Title,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** Rehber başlık eylemleri: yenile ve canlıya dön. */
+@Composable
+private fun GuideHeaderActions(
+    state: EpgUiState,
+    onRefresh: () -> Unit,
+    onBack: () -> Unit,
+) {
+    NovaPill(
+        label = if (state.syncing) "Yenileniyor" else "Yenile",
+        onClick = onRefresh,
+        enabled = !state.syncing,
+        testTag = "epg-refresh",
+    )
+    NovaPill(label = "Yayın", onClick = onBack, testTag = "epg-back")
+}
+
 /** Gün sekmeleri, başlık ve kanal satırlarından oluşan liste. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -154,27 +184,27 @@ private fun CompactGuideList(
             .fillMaxSize()
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                NovaLabel("Rehber")
-                Text(
-                    text = state.dayLabel,
-                    style = NovaType.Title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // Başlık "Bugün · 8 Ara" 1,3 yazı ölçeğinde iki hapın yanına
+            // sığmıyor ve "Bugün · 8 …" diye kırpılıyordu. Dar/yumlu
+            // pencerede haplar başlığın altına iner; başlık tam okunur.
+            val stacked = maxWidth.value / LocalDensity.current.fontScale < 300f
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GuideHeaderTitle(state)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GuideHeaderActions(state, onRefresh, onBack)
+                    }
+                }
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) { GuideHeaderTitle(state) }
+                    GuideHeaderActions(state, onRefresh, onBack)
+                }
             }
-            NovaPill(
-                label = if (state.syncing) "Yenileniyor" else "Yenile",
-                onClick = onRefresh,
-                enabled = !state.syncing,
-                testTag = "epg-refresh",
-            )
-            NovaPill(label = "Yayın", onClick = onBack, testTag = "epg-back")
         }
 
         Spacer(Modifier.height(10.dp))
@@ -335,7 +365,7 @@ private fun CompactChannelRow(
             Text(
                 text = nowNextLine(
                     label = "ŞİMDİ",
-                    stamp = NovaColors.Accent,
+                    stamp = NovaColors.AccentText,
                     time = current?.let { timeText(it.startAt, state.clock24h) },
                     title = current?.title ?: "yayın bilgisi yok",
                     body = tap.contentColor,

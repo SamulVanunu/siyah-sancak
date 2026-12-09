@@ -586,7 +586,7 @@ private fun ProgramDialog(
                     text = timeRange(program.startAt, program.endAt, clock24h = true) +
                         (if (live) " · ŞİMDİ" else ""),
                     style = NovaType.Small.copy(
-                        color = if (live) NovaColors.Accent else NovaColors.TextDim,
+                        color = if (live) NovaColors.AccentText else NovaColors.TextDim,
                     ),
                 )
                 program.episodeNum?.let { episode ->

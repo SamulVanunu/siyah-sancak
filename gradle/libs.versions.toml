@@ -1,5 +1,7 @@
 [versions]
 agp = "8.13.2"
+# java.time API alt kümesi minSdk 23 cihazlarda yoktur; L8 desugaring ile APK'ya eklenir.
+desugarJdkLibs = "2.1.5"
 kotlin = "2.1.10"
 ksp = "2.1.10-1.0.31"
 composeBom = "2025.02.00"
@@ -78,6 +80,8 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
+
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

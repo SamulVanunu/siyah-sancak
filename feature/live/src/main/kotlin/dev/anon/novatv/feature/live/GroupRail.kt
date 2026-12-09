@@ -59,6 +59,11 @@ fun GroupRail(
             .padding(start = 14.dp, end = 10.dp, top = 22.dp, bottom = 16.dp),
     ) {
         NovaLabel("Gruplar", Modifier.padding(start = 12.dp, bottom = 8.dp))
+        // Geri/listeden sola dönüş seçili gruba iner; 0. satıra dönmek
+        // kullanıcıyı 40 grup yukarı fırlatıyordu.
+        val focusIndex = groups.indexOfFirst {
+            it.key == (selectedGroup ?: LiveUiState.ALL_GROUPS_KEY)
+        }.coerceAtLeast(0)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             itemsIndexed(groups, key = { _, item -> item.key }) { index, item ->
                 val selected = (selectedGroup ?: LiveUiState.ALL_GROUPS_KEY) == item.key
@@ -85,7 +90,7 @@ fun GroupRail(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (index == 0) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
+                        .then(if (index == focusIndex) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
                         .testTag(if (item.key.isEmpty()) "group-all" else "group-${item.key}"),
                 ) {
                     Row(

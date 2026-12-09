@@ -70,6 +70,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
+        // Rehber saatleri, kayıt zamanlayıcısı ve güncelleme denetimi java.time
+        // kullanıyor; bu API 26 öncesinde yok. Bildirilen minSdk 23 olduğu için
+        // eksiği L8 desugaring kapatır — aksi hâlde Android 6/7 kutularda rehber
+        // açılırken uygulama çöker.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -91,6 +96,8 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
     implementation(project(":app-common"))
     // NavHost her özellik ekranını doğrudan bağlar (TV'deki NovaNavHost'un
     // aynısı); bu yüzden özellik modülleri tek tek listelemek yerine burada

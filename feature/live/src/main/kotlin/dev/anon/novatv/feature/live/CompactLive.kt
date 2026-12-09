@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,10 +50,14 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.sync.EpgNowNext
+import dev.anon.novatv.core.sync.groupDisplayLabel
 import dev.anon.novatv.core.sync.GroupItem
 import dev.anon.novatv.core.sync.NowNext
 import dev.anon.novatv.core.sync.RECENT_GROUP_KEY
 import dev.anon.novatv.ui.component.NovaBackground
+import dev.anon.novatv.ui.component.NovaIcon
+import dev.anon.novatv.ui.component.NovaIconButton
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
 import dev.anon.novatv.ui.component.NovaTapSurface
@@ -327,9 +333,9 @@ private fun CompactHeader(
                     )
                 }
             }
-            CompactGlyphButton(
-                glyph = if (state.grid) "☰" else "▦",
-                contentDescription = if (state.grid) "Liste" else "Izgara",
+            NovaIconButton(
+                icon = if (state.grid) NovaIcons.List else NovaIcons.Grid,
+                contentDescription = if (state.grid) "Liste görünümü" else "Izgara görünümü",
                 onClick = onToggleGrid,
                 tint = NovaColors.Text,
                 testTag = "toggle-grid",
@@ -393,7 +399,8 @@ private fun GroupChips(
         }
         item(key = "chip-favorites") {
             NovaPill(
-                label = if (favoritesOnly) "★ Nöbet" else "☆ Nöbet",
+                label = "Nöbet",
+                icon = if (favoritesOnly) NovaIcons.Watch else NovaIcons.WatchOutline,
                 onClick = onToggleFavorites,
                 selected = favoritesOnly,
                 filled = true,
@@ -495,29 +502,40 @@ private fun CompactChannelRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (now != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val range = programRange(now.startAt, now.endAt)
-                                val title = now.title.takeIf { it.isNotBlank() }
-                                Text(
-                                    text = if (title == null) {
-                                        "Şimdi · $range"
-                                    } else {
-                                        "Şimdi · $range · $title"
-                                    },
-                                    fontSize = 12.sp,
-                                    color = NovaColors.TextMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (next != null) {
-                                    Spacer(Modifier.width(6.dp))
+                            val range = programRange(now.startAt, now.endAt)
+                            val title = now.title.takeIf { it.isNotBlank() }
+                            // Yazı ölçeği büyüdükçe satırın yuvası yetmiyor ve
+                            // "Şimdi · 1…" gibi okunmaz bir kırpma çıkıyordu.
+                            // Ölçeğe bölünmüş efektif genişliğe göre önce başlık,
+                            // sonra "sonraki program" düşer; kalan her satır
+                            // başlı başına okunur kalır.
+                            val scale = LocalDensity.current.fontScale
+                            BoxWithConstraints {
+                                val room = maxWidth.value / scale
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = "→ ${clockText(next.startAt)}",
-                                        fontSize = 11.sp,
-                                        color = NovaColors.TextDim,
+                                        text = when {
+                                            room >= 230 && title != null ->
+                                                "Şimdi · $range · $title"
+
+                                            room >= 150 -> "Şimdi · $range"
+                                            else -> range
+                                        },
+                                        fontSize = 12.sp,
+                                        color = NovaColors.TextMuted,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    if (next != null && room >= 170) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "→ ${clockText(next.startAt)}",
+                                            fontSize = 11.sp,
+                                            color = NovaColors.TextDim,
+                                            maxLines = 1,
+                                        )
+                                    }
                                 }
                             }
                             Spacer(Modifier.height(5.dp))
@@ -548,7 +566,7 @@ private fun CompactChannelRow(
                             }
                         } else if (showGroup && channel.groupName.isNotBlank()) {
                             Text(
-                                text = channel.groupName,
+                                text = groupDisplayLabel(channel.groupName),
                                 fontSize = 13.sp,
                                 color = NovaColors.TextMuted,
                                 maxLines = 1,
@@ -558,15 +576,15 @@ private fun CompactChannelRow(
                     }
                 }
             }
-            CompactGlyphButton(
-                glyph = if (favorite) "★" else "☆",
+            NovaIconButton(
+                icon = if (favorite) NovaIcons.Watch else NovaIcons.WatchOutline,
                 contentDescription = if (favorite) "Nöbetten çıkar" else "Nöbete ekle",
                 onClick = onToggleFavorite,
-                tint = if (favorite) NovaColors.Accent else NovaColors.TextMuted,
+                tint = if (favorite) NovaColors.AccentText else NovaColors.TextMuted,
                 testTag = "favorite-$index",
             )
-            CompactGlyphButton(
-                glyph = "⋯",
+            NovaIconButton(
+                icon = NovaIcons.Actions,
                 contentDescription = "Kanal eylemleri",
                 onClick = onMore,
                 testTag = "actions-$index",
@@ -625,7 +643,12 @@ private fun CompactChannelCard(
                 )
                 Spacer(Modifier.weight(1f))
                 if (favorite) {
-                    Text(text = "★", fontSize = 15.sp, color = NovaColors.AccentText)
+                    NovaIcon(
+                        icon = NovaIcons.Watch,
+                        size = 15.dp,
+                        tint = NovaColors.AccentText,
+                        contentDescription = "Nöbette",
+                    )
                     Spacer(Modifier.width(8.dp))
                 }
                 channel.number?.let { number ->
@@ -649,38 +672,3 @@ private fun CompactChannelCard(
     }
 }
 
-/** Metin glifiyle 48 dp dokunma hedefi; ikon kütüphanesi kullanılmaz. */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun CompactGlyphButton(
-    glyph: String,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color = NovaColors.TextMuted,
-    testTag: String? = null,
-) {
-    NovaTapSurface(
-        onClick = onClick,
-        shape = RoundedCornerShape(3.dp),
-        containerColor = Color.Transparent,
-        contentColor = tint,
-        focusedContainerColor = NovaColors.Focus,
-        focusedContentColor = NovaColors.FocusInk,
-        focusedScale = 1f,
-        pressedScale = 0.94f,
-        modifier = modifier
-            .size(48.dp)
-            .semantics { this.contentDescription = contentDescription }
-            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-    ) { state ->
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = glyph,
-                fontSize = 20.sp,
-                color = state.contentColor,
-                maxLines = 1,
-            )
-        }
-    }
-}

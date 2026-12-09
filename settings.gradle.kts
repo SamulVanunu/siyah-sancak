@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "NovaTV"
+rootProject.name = "SiyahSancak"
 include(
     ":app",
     ":mobile",
