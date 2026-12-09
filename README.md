@@ -60,19 +60,26 @@ ekranı kabul etmez.
 mkdir -p ~/Downloads/siyah-sancak
 cp mobile/build/outputs/apk/release/mobile-release.apk \
    ~/Downloads/siyah-sancak/SiyahSancak-1.0.apk
-cd ~/Downloads/siyah-sancak && sha256sum SiyahSancak-1.0.apk > SHA256SUMS.txt
+cp app/build/outputs/apk/release/app-release.apk \
+   ~/Downloads/siyah-sancak/SiyahSancak-1.0-tv.apk
+cd ~/Downloads/siyah-sancak
+sha256sum SiyahSancak-1.0.apk SiyahSancak-1.0-tv.apk > SHA256SUMS.txt
 
 gh release create v1.0 \
   ~/Downloads/siyah-sancak/SiyahSancak-1.0.apk \
+  ~/Downloads/siyah-sancak/SiyahSancak-1.0-tv.apk \
   ~/Downloads/siyah-sancak/SHA256SUMS.txt \
   --title "Siyah Sancak 1.0" --notes-file NOTES.md
 ```
 
-GitHub sürümüne ikisi birlikte konur. `SHA256SUMS.txt` uygulama içindeki indirme
-doğrulmasının okuduğu dosyadır; adı ve APK adı sabittir
-(`SiyahSancak-<sürüm>.apk` — bkz. `core/update/ReleaseJson.kt`). Denetim adresi
+GitHub sürümüne hepsi birlikte konur. `SHA256SUMS.txt` uygulama içindeki indirme
+doğrulmasının okuduğu dosyadır: indirme, satırında adı ve sağlama değeri olarak
+bulunursa kurulur. Mobil paketin adı sabittir (`SiyahSancak-<sürüm>.apk` — bkz.
+`core/update/ReleaseJson.kt`); TV paketi aynı sürümün ikinci dosyasıdır ve TV
+uygulaması kendi güncellemesini denetlemez. Denetim adresi
 `SamulVanunu/siyah-sancak` deposunun `latest` sürümüdür: depo yeniden
-adlandırılmadan uygulama güncelleme bulamaz.
+adlandırılmadan uygulama güncelleme bulamaz. İndirme bağlantısı uygulama içinden
+açılmaz, tarayıcıya verilir; kurulum onayı her zaman cihazda kalır.
 
 ## Test
 
