@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Puan yıldızı: metinle yan yana durur, bu yüzden hafifçe küçük çizildi.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,4.8 L13.96,9.42 L19,9.9 L15.2,13.16 L16.34,18.06 L12,15.6 L7.66,18.06 L8.8,13.16 L5,9.9 L10.04,9.42 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

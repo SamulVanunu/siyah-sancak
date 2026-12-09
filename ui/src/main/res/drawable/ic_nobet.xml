@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nöbet işareti (dolu yıldız). Kanal satırında ve grup çipinde kullanılır;
+  köşeler yuvarlatılmadı: Karargâh dili keskin uçlu, 2 dp köşeli.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3.6 L14.36,9.03 L20.4,9.62 L15.87,13.63 L17.2,19.55 L12,16.4 L6.8,19.55 L8.13,13.63 L3.6,9.62 L9.64,9.03 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

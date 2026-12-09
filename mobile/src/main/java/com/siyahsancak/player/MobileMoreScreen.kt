@@ -23,6 +23,8 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dev.anon.novatv.ui.component.NovaBackground
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcon
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaTapSurface
 import dev.anon.novatv.ui.theme.NovaColors
@@ -202,11 +204,10 @@ private fun MoreRow(
                     color = if (state.focused) state.contentColor else NovaColors.Accent,
                 )
             } else {
-                Text(
-                    text = "›",
-                    fontSize = 20.sp,
-                    color = if (state.focused) state.contentColor else NovaColors.TextDim,
-                    maxLines = 1,
+                NovaIcon(
+                    icon = NovaIcons.Forward,
+                    size = 18.dp,
+                    tint = if (state.focused) state.contentColor else NovaColors.TextDim,
                 )
             }
         }

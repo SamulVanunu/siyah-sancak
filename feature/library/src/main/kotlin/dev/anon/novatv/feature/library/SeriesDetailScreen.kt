@@ -25,6 +25,7 @@ import androidx.tv.material3.Text
 import dev.anon.novatv.core.model.Episode
 import dev.anon.novatv.ui.component.NovaBackground
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
@@ -80,7 +81,8 @@ fun SeriesDetailScreen(
                     )
                 }
                 NovaPill(
-                    label = if (state.favorite) "★ Favori" else "☆ Favori",
+                    label = "Favori",
+                    icon = if (state.favorite) NovaIcons.Watch else NovaIcons.WatchOutline,
                     onClick = onToggleFavorite,
                     selected = state.favorite,
                     testTag = "series-favorite",
@@ -103,7 +105,7 @@ fun SeriesDetailScreen(
                             NovaBadge(text = it.toString(), color = NovaColors.TextMuted)
                         }
                         state.series?.rating?.let {
-                            NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
+                            NovaBadge(text = "%.1f".format(it), icon = NovaIcons.Rating, color = NovaColors.AccentText)
                         }
                         if (state.episodes.isNotEmpty()) {
                             NovaBadge(

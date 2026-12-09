@@ -60,6 +60,7 @@ import dev.anon.novatv.core.model.Series
 import dev.anon.novatv.core.sync.ContinueItem
 import dev.anon.novatv.ui.component.NovaBackground
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPanel
 import dev.anon.novatv.ui.component.NovaPill
@@ -492,7 +493,8 @@ fun PosterCard(
                 PosterImage(imageUrl = imageUrl, title = title)
                 if (favorite) {
                     NovaBadge(
-                        text = "★",
+                        text = "",
+                        icon = NovaIcons.Watch,
                         color = NovaColors.AccentText,
                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                     )
@@ -642,7 +644,8 @@ private fun EmptyLibrary(message: String?, filtered: Boolean, onRefresh: () -> U
             text = message ?: if (filtered) {
                 "Aramayı veya filtreleri değiştirin."
             } else {
-                "Xtream kaynağında film ve dizi listesini yenileyin."
+                "Film ve dizi listesi hesap kaynaklarından gelir. " +
+                    "Hesap ekledikten sonra kitaplığı yenileyin."
             },
             style = NovaType.BodyMuted,
         )
@@ -677,7 +680,7 @@ private fun MovieDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         movie.year?.let { NovaBadge(text = it.toString(), color = NovaColors.TextMuted) }
                         movie.rating?.let {
-                            NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
+                            NovaBadge(text = "%.1f".format(it), icon = NovaIcons.Rating, color = NovaColors.AccentText)
                         }
                         movie.durationMin?.let {
                             NovaBadge(text = "$it dk", color = NovaColors.TextMuted)

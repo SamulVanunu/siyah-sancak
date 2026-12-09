@@ -38,6 +38,9 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.SubcomposeAsyncImage
 import dev.anon.novatv.core.model.Channel
+import dev.anon.novatv.core.sync.groupDisplayLabel
+import dev.anon.novatv.ui.component.NovaIcon
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaRule
 import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
@@ -124,7 +127,7 @@ fun ChannelRow(
                         }
                         if (channel.groupName.isNotBlank()) {
                             Text(
-                                text = channel.groupName,
+                                text = groupDisplayLabel(channel.groupName),
                                 fontSize = 13.sp,
                                 color = NovaColors.TextMuted,
                                 maxLines = 1,
@@ -135,10 +138,11 @@ fun ChannelRow(
                 }
 
                 if (favorite) {
-                    Text(
-                        text = "★",
-                        fontSize = 16.sp,
-                        color = NovaColors.AccentText,
+                    NovaIcon(
+                        icon = NovaIcons.Watch,
+                        size = 16.dp,
+                        tint = NovaColors.AccentText,
+                        contentDescription = "Nöbette",
                     )
                 }
             }
@@ -209,7 +213,12 @@ fun ChannelCard(
                 ChannelLogo(url = channel.logoUrl, name = channel.name, modifier = Modifier.size(40.dp))
                 Spacer(Modifier.weight(1f))
                 if (favorite) {
-                    Text(text = "★", fontSize = 15.sp, color = NovaColors.AccentText)
+                    NovaIcon(
+                        icon = NovaIcons.Watch,
+                        size = 15.dp,
+                        tint = NovaColors.AccentText,
+                        contentDescription = "Nöbette",
+                    )
                     Spacer(Modifier.width(8.dp))
                 }
                 channel.number?.let { number ->
@@ -230,7 +239,7 @@ fun ChannelCard(
             )
             if (channel.groupName.isNotBlank()) {
                 Text(
-                    text = channel.groupName,
+                    text = groupDisplayLabel(channel.groupName),
                     fontSize = 12.sp,
                     color = NovaColors.TextDim,
                     maxLines = 1,

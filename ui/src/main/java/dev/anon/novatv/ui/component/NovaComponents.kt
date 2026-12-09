@@ -1,7 +1,11 @@
 package dev.anon.novatv.ui.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -19,11 +24,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import dev.anon.novatv.ui.text.uppercaseTr
 import dev.anon.novatv.ui.theme.NovaColors
@@ -94,6 +101,11 @@ fun NovaPill(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * Etiketönü ikon (ör. nöbet yıldızı). Metin glifi ("★") yazı tipine ve
+     * punto ölçeğine bağlı kalır; vektör her yoğunlukta aynı durur.
+     */
+    @DrawableRes icon: Int? = null,
     selected: Boolean = false,
     accent: Boolean = false,
     danger: Boolean = false,
@@ -158,10 +170,23 @@ fun NovaPill(
         ),
     ) { state ->
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            // 48 dp tabanı hem dokunmatikte hem 10 ayak arayüzünde geçerli:
+            // Android TV'nin kendi yönergesi de bu ölçüyü ister. Önce yalnız
+            // dokunmatikte uygulanıyordu, TV düğmeleri ~40 dp kalıyordu.
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (icon != null) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = state.contentColor,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
             Text(
                 text = label,
                 style = NovaType.Button.copy(color = state.contentColor),
@@ -179,8 +204,10 @@ fun NovaBadge(
     modifier: Modifier = Modifier,
     color: Color = NovaColors.TextMuted,
     filled: Boolean = true,
+    /** Rozet başındaki ikon; `text` boşsa tek başına durur (puan, nöbet). */
+    @DrawableRes icon: Int? = null,
 ) {
-    Box(
+    Row(
         modifier = modifier
             .background(
                 color = if (filled) color.copy(alpha = 0.14f) else Color.Transparent,
@@ -189,15 +216,34 @@ fun NovaBadge(
             .then(
                 if (filled) Modifier.padding(horizontal = 9.dp, vertical = 3.dp) else Modifier,
             ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Text(
-            text = text.uppercaseTr(),
-            style = NovaType.Label.copy(color = color, fontSize = 11.sp, letterSpacing = 1.1.sp),
-        )
+        if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(if (text.isBlank()) 13.dp else 11.dp),
+            )
+        }
+        if (text.isNotBlank()) {
+            Text(
+                text = text.uppercaseTr(),
+                style = NovaType.Label.copy(color = color, fontSize = 11.sp, letterSpacing = 1.1.sp),
+            )
+        }
     }
 }
 
-/** Diyalog paneli: koyu yüzey, saç teli çerçeve, geniş iç boşluk. */
+/**
+ * Diyalog paneli: koyu yüzey, saç teli çerçeve, geniş iç boşluk.
+ *
+ * TV diyalogları sabit [Column] idi: 10 ses/altyazı izi olan bir filmde
+ * liste pencere kenarını aşıyor, odak görünmez bir düğmeye gidiyor ve
+ * kullanıcı D-pad ile "kayıp" kalıyordu (kaydırılabilir üst öğe yoktu).
+ * Yükseklik sınırı + dikey kaydırma odak takibini geri getirir.
+ */
 @Composable
 fun NovaPanel(
     modifier: Modifier = Modifier,
@@ -207,6 +253,8 @@ fun NovaPanel(
     Column(
         modifier = modifier
             .width(width)
+            .heightIn(max = 620.dp)
+            .verticalScroll(rememberScrollState())
             .background(NovaColors.SurfaceHigh, RoundedCornerShape(3.dp))
             .border(1.dp, NovaColors.BorderStrong.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
             .padding(26.dp),

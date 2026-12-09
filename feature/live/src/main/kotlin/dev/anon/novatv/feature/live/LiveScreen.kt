@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -49,8 +50,10 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.sync.EpgNowNext
+import dev.anon.novatv.core.sync.groupDisplayLabel
 import dev.anon.novatv.core.sync.RECENT_GROUP_KEY
 import dev.anon.novatv.ui.component.NovaBackground
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPanel
 import dev.anon.novatv.ui.component.NovaPill
@@ -198,6 +201,10 @@ private fun TvLive(
     val gridState = rememberLazyGridState()
     var pendingFirstFocus by remember { mutableStateOf(true) }
     var menuOpen by remember { mutableStateOf(false) }
+    // Grup rayı odaktayken Geri tuşu yutulmaz: uygulamadan çıkışın tek yolu
+    // sistemin Geri'sidir. Yutulursa canlı ekran (TV'de açılış hedefi) Geri
+    // tuşunu tamamen sağır eder.
+    var railFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.selectedGroup) {
         pendingFirstFocus = true
@@ -232,7 +239,9 @@ private fun TvLive(
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyUp && event.key == Key.Back) {
+                    // Liste odaktayken Geri rayı odaklar; ray zaten odaktaysa
+                    // olay yukarı bırakılır ve sistem Geri'si (çıkış) çalışır.
+                    if (event.type == KeyEventType.KeyUp && event.key == Key.Back && !railFocused) {
                         runCatching { railFocus.requestFocus() }
                         true
                     } else {
@@ -245,6 +254,7 @@ private fun TvLive(
                 selectedGroup = state.selectedGroup,
                 onSelect = onSelectGroup,
                 firstItemFocusRequester = railFocus,
+                modifier = Modifier.onFocusEvent { railFocused = it.hasFocus },
             )
             NovaRule(
                 modifier = Modifier
@@ -455,7 +465,8 @@ private fun LiveHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
         NovaPill(
-            label = if (state.favoritesOnly) "★ Nöbet" else "☆ Nöbet",
+            label = "Nöbet",
+            icon = if (state.favoritesOnly) NovaIcons.Watch else NovaIcons.WatchOutline,
             onClick = onToggleFavorites,
             selected = state.favoritesOnly,
             testTag = "toggle-favorites",
@@ -622,7 +633,7 @@ private fun ChannelActionsDialog(
                     maxLines = 1,
                 )
                 Text(
-                    text = channel.groupName.ifBlank { "Grup yok" },
+                    text = groupDisplayLabel(channel.groupName),
                     style = NovaType.Small,
                 )
             }

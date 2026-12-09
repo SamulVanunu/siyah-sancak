@@ -1,6 +1,7 @@
 package dev.anon.novatv.feature.library
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +50,7 @@ import dev.anon.novatv.core.model.Movie
 import dev.anon.novatv.core.model.Series
 import dev.anon.novatv.core.sync.ContinueItem
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
@@ -267,11 +268,13 @@ internal fun CompactPill(
     selected: Boolean = false,
     accent: Boolean = false,
     enabled: Boolean = true,
+    icon: Int? = null,
     testTag: String? = null,
 ) {
     NovaPill(
         label = label,
         onClick = onClick,
+        icon = icon,
         selected = selected,
         accent = accent,
         enabled = enabled,
@@ -368,7 +371,8 @@ internal fun CompactPosterCard(
                 PosterImage(imageUrl = imageUrl, title = title)
                 if (favorite) {
                     NovaBadge(
-                        text = "★",
+                        text = "",
+                        icon = NovaIcons.Watch,
                         color = NovaColors.AccentText,
                         modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
                     )
@@ -449,7 +453,8 @@ private fun CompactEmptyLibrary(message: String?, filtered: Boolean, onRefresh: 
             text = message ?: if (filtered) {
                 "Aramayı veya filtreleri değiştirin."
             } else {
-                "Xtream kaynağında film ve dizi listesini yenileyin."
+                "Film ve dizi listesi hesap kaynaklarından gelir. " +
+                    "Hesap ekledikten sonra kitaplığı yenileyin."
             },
             style = NovaType.BodyMuted,
         )
@@ -495,7 +500,7 @@ internal fun CompactMovieDetail(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     movie.year?.let { NovaBadge(text = it.toString(), color = NovaColors.TextMuted) }
                     movie.rating?.let {
-                        NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
+                        NovaBadge(text = "%.1f".format(it), icon = NovaIcons.Rating, color = NovaColors.AccentText)
                     }
                 }
                 movie.durationMin?.let {
@@ -603,7 +608,7 @@ internal fun CompactSeriesDetail(
                                 NovaBadge(text = it.toString(), color = NovaColors.TextMuted)
                             }
                             state.series?.rating?.let {
-                                NovaBadge(text = "★ %.1f".format(it), color = NovaColors.AccentText)
+                                NovaBadge(text = "%.1f".format(it), icon = NovaIcons.Rating, color = NovaColors.AccentText)
                             }
                         }
                         if (state.episodes.isNotEmpty()) {
@@ -621,7 +626,8 @@ internal fun CompactSeriesDetail(
                             )
                         }
                         CompactPill(
-                            label = if (state.favorite) "★ Favori" else "☆ Favori",
+                            label = "Favori",
+                            icon = if (state.favorite) NovaIcons.Watch else NovaIcons.WatchOutline,
                             onClick = onToggleFavorite,
                             selected = state.favorite,
                             modifier = Modifier.fillMaxWidth(),

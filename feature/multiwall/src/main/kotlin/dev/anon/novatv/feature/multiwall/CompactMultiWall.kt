@@ -32,6 +32,8 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dev.anon.novatv.core.player.PlaybackController
 import dev.anon.novatv.ui.component.NovaBackground
+import dev.anon.novatv.ui.component.NovaIconButton
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
@@ -238,10 +240,11 @@ private fun CompactPane(
                     modifier = Modifier.weight(1f),
                 )
                 if (channel != null) {
-                    CompactGlyphButton(
-                        glyph = "×",
+                    NovaIconButton(
+                        icon = NovaIcons.Close,
                         contentDescription = "Kanalı kaldır",
                         onClick = { onClear(index) },
+                        tint = NovaColors.TextMuted,
                         testTag = "multiwall-clear-$index",
                     )
                 }
@@ -256,35 +259,3 @@ private fun CompactPane(
  */
 internal fun paneCaption(channelName: String?, index: Int): String =
     channelName ?: "Kutu ${index + 1} · boş"
-
-/** 48 dp glif düğmesi: `:feature:live`'daki kopya modül dışına açılmıyor. */
-@Composable
-private fun CompactGlyphButton(
-    glyph: String,
-    contentDescription: String,
-    onClick: () -> Unit,
-    testTag: String,
-) {
-    NovaTapSurface(
-        onClick = onClick,
-        modifier = Modifier
-            .size(48.dp)
-            .semantics { this.contentDescription = contentDescription }
-            .testTag(testTag),
-        shape = RoundedCornerShape(3.dp),
-        containerColor = Color.Black.copy(alpha = 0.35f),
-        contentColor = NovaColors.Text,
-        focusedContainerColor = NovaColors.Focus,
-        focusedContentColor = NovaColors.FocusInk,
-        pressedContainerColor = NovaColors.Focus,
-        pressedContentColor = NovaColors.FocusInk,
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = glyph,
-                fontSize = 20.sp,
-                maxLines = 1,
-            )
-        }
-    }
-}

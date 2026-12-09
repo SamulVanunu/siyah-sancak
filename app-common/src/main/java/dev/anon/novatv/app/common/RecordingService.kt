@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import dev.anon.novatv.core.recording.RecordingPlan
 import dev.anon.novatv.core.recording.StreamRecorder
+import dev.anon.novatv.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -207,7 +208,7 @@ class RecordingService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.presence_video_online)
+            .setSmallIcon(R.drawable.ic_sancak)
             .setContentTitle(if (done) "Kayıt tamamlandı" else "Kaydediliyor")
             .setContentText("${plan.channelName} · ${plan.title}")
             .setOngoing(!done)

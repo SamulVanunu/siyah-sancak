@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Çelik mühür: kırık halka + ortada tek dolu elmas. Uygulamanın marka işareti;
+  adaptive simgeyle aynı geometri, 24 birim tuvale ölçeklenmiş. Bildirim küçük
+  simgesi olarak da kullanılır (sistem yalnız alfa kanalını okur).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M13.05,6.42 A5.78,5.78 0 1 1 10.05,6.42"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,10 L14,12 L12,14 L10,12 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

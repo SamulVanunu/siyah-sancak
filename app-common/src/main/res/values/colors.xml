@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- TV simgesinin zemini; telefon simgesi kendi mürekkebinde (mobile/colors.xml). -->
-    <color name="launcher_red">#E8322A</color>
+    <!-- Simge zemini: Karargâh mürekkebi. Kırmızı yalnız canlı vurgu içindir,
+         simge zemini olarak kullanılmaz (telefon da aynı zemini kullanır). -->
+    <color name="launcher_ink">#FF08080A</color>
     <!-- Pencere zemini NovaColors.Background ile aynı: ilk kare ile Compose arasında
          renk sıçraması olmasın. -->
     <color name="window_ink">#FF08080A</color>

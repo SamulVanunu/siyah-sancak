@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import dev.anon.novatv.ui.R
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -155,7 +156,7 @@ class ReminderScheduler(private val context: Context) {
                 )
             }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_menu_agenda)
+                .setSmallIcon(R.drawable.ic_sancak)
                 .setContentTitle("$channelName · $title")
                 .setContentText("Program birazdan başlıyor")
                 .setAutoCancel(true)
