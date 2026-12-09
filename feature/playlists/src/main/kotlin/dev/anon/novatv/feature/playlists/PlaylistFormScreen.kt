@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,7 @@ import dev.anon.novatv.ui.component.NovaBadge
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
+import dev.anon.novatv.ui.focus.rememberNovaImeActions
 import dev.anon.novatv.ui.focus.tvFieldNavigation
 import dev.anon.novatv.ui.layout.NovaWindow
 import dev.anon.novatv.ui.theme.NovaColors
@@ -246,6 +248,7 @@ private fun TvPlaylistForm(
                                         label = "Yenileme aralığı (saat)",
                                         placeholder = "24",
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        next = false,
                                         testTag = "field-interval",
                                     )
                                 }
@@ -380,6 +383,8 @@ private fun FormField(
     placeholder: String = "",
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    /** Formun son alanı: klavyede "sonraki" değil "bitti" tuşu çıkar. */
+    next: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         NovaLabel(label)
@@ -392,7 +397,8 @@ private fun FormField(
             singleLine = true,
             shape = RoundedCornerShape(3.dp),
             visualTransformation = visualTransformation,
-            keyboardOptions = keyboardOptions,
+            keyboardOptions = keyboardOptions.copy(imeAction = if (next) ImeAction.Next else ImeAction.Done),
+            keyboardActions = rememberNovaImeActions(next),
             colors = novaTextFieldColors(),
             modifier = Modifier
                 .fillMaxWidth()

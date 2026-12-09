@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -68,11 +76,16 @@ fun PlayerOsd(
     onSelectChannel: (Channel) -> Unit = {},
     onMenuOpenChange: (Boolean) -> Unit,
     firstFocusRequester: FocusRequester,
+    lastFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     var audioMenu by remember { mutableStateOf(false) }
     var subtitleMenu by remember { mutableStateOf(false) }
     var channelMenu by remember { mutableStateOf(false) }
+    // Bar tek satır; baştan/sondan dışarı yürüyünce odak boşluğa düşüp
+    // D-pad sağır kalıyordu. İki uç bilinince satır kendi içinde dönüyor.
+    var firstFocused by remember { mutableStateOf(false) }
+    var lastFocused by remember { mutableStateOf(false) }
 
     // Menü açıkken OSD zamanlayıcısı durur; aksi hâlde menü kapanınca
     // kullanıcı boş ekrana döner.
@@ -189,7 +202,21 @@ fun PlayerOsd(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 40.dp, vertical = 20.dp),
+                    .padding(horizontal = 40.dp, vertical = 20.dp)
+                    // Ses/altyazı adları uzayınca satır ekrandan taşıyordu; son
+                    // hap görünürde kalmasın diye satır yatay kaydırılır.
+                    .horizontalScroll(rememberScrollState())
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val wrapTo = when {
+                            event.key == Key.DirectionRight || event.key == Key.DirectionDown ->
+                                if (lastFocused) firstFocusRequester else null
+                            event.key == Key.DirectionLeft || event.key == Key.DirectionUp ->
+                                if (firstFocused) lastFocusRequester else null
+                            else -> null
+                        }
+                        if (wrapTo == null) false else { wrapTo.requestFocus(); true }
+                    },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -202,7 +229,9 @@ fun PlayerOsd(
                         icon = NovaIcons.List,
                         onClick = { channelMenu = true },
                         accent = true,
-                        modifier = Modifier.focusRequester(firstFocusRequester),
+                        modifier = Modifier
+                            .focusRequester(firstFocusRequester)
+                            .onFocusChanged { firstFocused = it.isFocused },
                         testTag = "osd-channel-list",
                     )
                     NovaPill(
@@ -217,7 +246,9 @@ fun PlayerOsd(
                         icon = NovaIcons.Back,
                         onClick = onBackToChannels,
                         accent = true,
-                        modifier = Modifier.focusRequester(firstFocusRequester),
+                        modifier = Modifier
+                            .focusRequester(firstFocusRequester)
+                            .onFocusChanged { firstFocused = it.isFocused },
                         testTag = "osd-channels",
                     )
                 }
@@ -261,6 +292,9 @@ fun PlayerOsd(
                 NovaPill(
                     label = "Tampon ${state.bufferSeconds} sn",
                     onClick = onCycleBuffer,
+                    modifier = Modifier
+                        .focusRequester(lastFocusRequester)
+                        .onFocusChanged { lastFocused = it.isFocused },
                     testTag = "osd-buffer",
                 )
 

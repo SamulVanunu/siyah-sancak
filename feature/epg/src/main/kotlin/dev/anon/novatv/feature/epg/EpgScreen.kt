@@ -142,7 +142,11 @@ fun EpgScreen(
     // şimdiki programdan girilir.
     LaunchedEffect(state.dayOffset, state.rows.size) {
         val minutes = if (state.dayOffset == 0) {
-            ((state.now - from) / 60_000L).coerceIn(0, MINUTES_PER_DAY.toLong())
+            // Şimdiye değil içinde bulunulan saate konumlanıyor: tam "şimdi"ye
+            // kaydırınca her kanalın şu anki programı sol kenarda kesiliyor,
+            // başlığı ekranın dışında kalıyordu (içi boş sütun görünüyordu).
+            val nowMinutes = ((state.now - from) / 60_000L).coerceIn(0, MINUTES_PER_DAY.toLong())
+            (nowMinutes / 60) * 60
         } else {
             0L
         }

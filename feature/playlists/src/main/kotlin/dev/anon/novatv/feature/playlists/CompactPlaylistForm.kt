@@ -22,12 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import dev.anon.novatv.ui.focus.rememberNovaImeActions
 import dev.anon.novatv.core.model.PlaylistType
 import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.ui.component.NovaBackground
@@ -183,6 +185,7 @@ internal fun CompactPlaylistForm(
                             label = "Yenileme aralığı (saat)",
                             placeholder = "24",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            next = false,
                             testTag = "field-interval",
                         )
                     }
@@ -335,6 +338,8 @@ private fun CompactFormField(
     placeholder: String = "",
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    /** Formun son alanı: klavyede "sonraki" değil "bitti" tuşu çıkar. */
+    next: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         NovaLabel(label)
@@ -349,7 +354,10 @@ private fun CompactFormField(
             singleLine = true,
             shape = RoundedCornerShape(3.dp),
             visualTransformation = visualTransformation,
-            keyboardOptions = keyboardOptions,
+            keyboardOptions = keyboardOptions.copy(
+                imeAction = if (next) ImeAction.Next else ImeAction.Done,
+            ),
+            keyboardActions = rememberNovaImeActions(next),
             colors = novaTextFieldColors(),
             modifier = Modifier
                 .fillMaxWidth()

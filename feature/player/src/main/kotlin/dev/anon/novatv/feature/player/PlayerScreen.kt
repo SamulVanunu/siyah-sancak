@@ -91,6 +91,7 @@ fun PlayerScreen(
 ) {
     val rootFocus = remember { FocusRequester() }
     val osdFocus = remember { FocusRequester() }
+    val osdLastFocus = remember { FocusRequester() }
     val retryFocus = remember { FocusRequester() }
     val activity = LocalContext.current.findActivity()
     val inPip by PlayerPip.inPip.collectAsState()
@@ -125,10 +126,15 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(state.osdVisible) {
-        // Hedef düğme kompoze olduktan sonra odak iste.
-        withFrameNanos { }
-        runCatching {
-            if (state.osdVisible) osdFocus.requestFocus() else rootFocus.requestFocus()
+        // Odak iste, ama tek kare yetmeyebiliyor: OSD sıfırdan kompoze olurken
+        // düğme henüz bağlanmamış olabiliyor ve istek sessizce düşüyordu
+        // (bar açık, D-pad sağır). Açılana kadar birkaç kere dene.
+        repeat(FOCUS_ATTEMPTS) {
+            withFrameNanos { }
+            val done = runCatching {
+                if (state.osdVisible) osdFocus.requestFocus() else rootFocus.requestFocus()
+            }.isSuccess
+            if (done) return@LaunchedEffect
         }
     }
 
@@ -300,6 +306,7 @@ fun PlayerScreen(
                 onSelectChannel = onSelectChannel,
                 onMenuOpenChange = onMenuOpenChange,
                 firstFocusRequester = osdFocus,
+                lastFocusRequester = osdLastFocus,
             )
         }
     }
@@ -468,6 +475,9 @@ private val MEDIA_TOGGLE_KEYS = setOf(Key.MediaPlayPause, Key.MediaPlay, Key.Med
 /** Kanal numarası tamponu: 1 234 kanallı listede dört hane yeter. */
 private const val MAX_CHANNEL_DIGITS = 4
 private const val DIGIT_ENTRY_TIMEOUT_MS = 1_500L
+
+/** OSD düğmeleri yeni kompoze olurken odak kaçıncı karede bulunabiliyor. */
+private const val FOCUS_ATTEMPTS = 4
 
 /**
  * Tuşu rakama çevirir. Üst sıra ve sayısal tuş takımı ayrı tuş kodlarıdır;
