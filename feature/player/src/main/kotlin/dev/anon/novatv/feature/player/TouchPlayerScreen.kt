@@ -511,7 +511,7 @@ private fun TouchButton(
 ) {
     val shape = RoundedCornerShape(3.dp)
     val idleContainer = if (accent) NovaColors.Accent.copy(alpha = 0.10f) else NovaColors.Surface.copy(alpha = 0.72f)
-    val idleContent = if (accent) NovaColors.Accent else NovaColors.Text
+    val idleContent = if (accent) NovaColors.AccentText else NovaColors.Text
     val idleBorder = if (accent) NovaColors.Accent.copy(alpha = 0.45f) else NovaColors.Border
     NovaTapSurface(
         onClick = onClick,

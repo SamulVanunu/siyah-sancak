@@ -474,7 +474,9 @@ private fun ProgramBlock(
         else -> NovaColors.SurfaceHigh
     }
     val content = when {
-        current -> NovaColors.Accent
+        // KIRMIZI YAZI OLMAZ: #B3261E koyu dolguda 4,5:1'in altında kalıyor,
+        // okunur kırmızı AccentText.
+        current -> NovaColors.AccentText
         past -> NovaColors.TextDim
         else -> NovaColors.Text
     }
