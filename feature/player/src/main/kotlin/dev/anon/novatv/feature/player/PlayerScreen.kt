@@ -18,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
@@ -37,7 +40,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Text
@@ -72,7 +77,16 @@ fun PlayerScreen(
     onSelectSubtitle: (String?) -> Unit,
     onPickSubtitleFile: () -> Unit = {},
     onChannelStep: (Int) -> Unit = {},
+    /** VOD/arşivde ileri sarma; canlı yayında yok sayılır. */
+    onSeekForward: () -> Unit = {},
+    /** Kumandadan girilen kanal numarası; listede yoksa hiçbir şey yapmaz. */
+    onChannelNumber: (Int) -> Unit = {},
+    /** CH+/CH- ile dolaşılan sıra; OSD'deki kanal listesine de kaynaklık eder. */
+    channelOrder: StateFlow<List<Channel>>,
+    onSelectChannel: (Channel) -> Unit,
     onMenuOpenChange: (Boolean) -> Unit,
+    /** OSD açıkken her tuş basışında çağrılır; gizlenme süresini tazeler. */
+    onUserActivity: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val rootFocus = remember { FocusRequester() }
@@ -80,6 +94,17 @@ fun PlayerScreen(
     val retryFocus = remember { FocusRequester() }
     val activity = LocalContext.current.findActivity()
     val inPip by PlayerPip.inPip.collectAsState()
+
+    // Kumandadan rakamla kanal seçimi: TV alışkanlığı. Rakamlar birikir,
+    // 1,5 saniye sessizlikten sonra tek seferde uygulanır (12 → 123 → 1).
+    var digitEntry by remember { mutableStateOf("") }
+    LaunchedEffect(digitEntry) {
+        if (digitEntry.isEmpty()) return@LaunchedEffect
+        delay(DIGIT_ENTRY_TIMEOUT_MS)
+        val number = digitEntry.toIntOrNull()
+        digitEntry = ""
+        if (number != null) onChannelNumber(number)
+    }
 
     // PiP: API 31+ otomatik giriş, alt sürümlerde onUserLeaveHint.
     val playing = state.playback is PlaybackState.Playing || state.playback is PlaybackState.Buffering
@@ -126,13 +151,22 @@ fun PlayerScreen(
             .focusRequester(rootFocus)
             .focusable()
             .onPreviewKeyEvent { event ->
+                // OSD açıkken her tuş basışı gizlenme sayacını tazeler:
+                // düğmelere doğru yürürken bar 4 saniyede kaybolup odağı
+                // köke savuruyordu.
+                if (event.type == KeyEventType.KeyDown && state.osdVisible) onUserActivity()
                 // Kanallar arasında gezinme. Bazı kutuların kumandasında
                 // CH+/CH- yok; D-pad yukarı/ağı onların yerini tutar. OSD
                 // açıkken D-pad OSD'de dolaşır, tuşu yutmayız.
                 val zapEnabled = !state.vod && state.playback !is PlaybackState.Failed
+                val digit = digitFor(event.key)
                 val zapKey = when {
                     event.key == Key.ChannelUp -> 1
                     event.key == Key.ChannelDown -> -1
+                    // Bazı kumandalar kanal tuşlarını medya "sonraki/önceki"
+                    // olarak gönderir; ikisi de kanal adımı sayılır.
+                    event.key == Key.MediaNext -> 1
+                    event.key == Key.MediaPrevious -> -1
                     !state.osdVisible && event.key == Key.DirectionUp -> 1
                     !state.osdVisible && event.key == Key.DirectionDown -> -1
                     else -> 0
@@ -147,6 +181,46 @@ fun PlayerScreen(
 
                     zapKey != 0 && event.type == KeyEventType.KeyDown && zapEnabled -> {
                         onChannelStep(zapKey)
+                        true
+                    }
+
+                    // MENU/OPTIONS: birçok kumandada tek "seçenekler" tuşu var.
+                    // OSD'yi Info/OK gizli yolundan bilmeden de açabilsin.
+                    event.key == Key.Menu &&
+                        event.type == KeyEventType.KeyDown &&
+                        state.playback !is PlaybackState.Failed -> {
+                        onToggleOsd()
+                        true
+                    }
+
+                    // Kumandadaki ileri/geri tuşları: OSD'yi açmadan sarar.
+                    // Canlı yayında sarma yoktur, tuş sessizce yutulur.
+                    event.type == KeyEventType.KeyDown && state.vod &&
+                        event.key == Key.MediaFastForward -> {
+                        onSeekForward()
+                        true
+                    }
+                    event.type == KeyEventType.KeyDown && state.playback !is PlaybackState.Failed &&
+                        event.key == Key.MediaRewind -> {
+                        onSeekBack()
+                        true
+                    }
+
+                    // Rakamla kanal: canlı yayında, hata ekranı yokken.
+                    digit != null && event.type == KeyEventType.KeyDown && zapEnabled -> {
+                        digitEntry = (digitEntry + digit).take(MAX_CHANNEL_DIGITS)
+                        true
+                    }
+
+                    // Oynat/duraklat: canlı yayında da VOD'da da aynı tuş.
+                    // Yalnız KeyDown işlenir; kumanda basılı tutulduğunda
+                    // tekrar tekrar açıp kapatmasın.
+                    event.type == KeyEventType.KeyDown &&
+                        event.key in MEDIA_TOGGLE_KEYS &&
+                        state.playback !is PlaybackState.Failed -> {
+                        if (event.key == Key.MediaPlay) controller.play()
+                        else if (event.key == Key.MediaPause) controller.pause()
+                        else controller.togglePlayPause()
                         true
                     }
 
@@ -202,6 +276,15 @@ fun PlayerScreen(
             )
         }
 
+        if (digitEntry.isNotEmpty()) {
+            DigitEntryBanner(
+                digits = digitEntry,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 28.dp, top = 96.dp),
+            )
+        }
+
         if (state.osdVisible && !inPip) {
             PlayerOsd(
                 state = state,
@@ -213,6 +296,8 @@ fun PlayerScreen(
                 onSelectAudio = onSelectAudio,
                 onSelectSubtitle = onSelectSubtitle,
                 onPickSubtitleFile = onPickSubtitleFile,
+                channels = channelOrder.collectAsStateWithLifecycle().value,
+                onSelectChannel = onSelectChannel,
                 onMenuOpenChange = onMenuOpenChange,
                 firstFocusRequester = osdFocus,
             )
@@ -264,7 +349,8 @@ internal fun ChannelBanner(channel: Channel, modifier: Modifier = Modifier) {
     }
 }
 
-/** Donanım→yazılım geçişi gibi sessiz kalmaması gereken oynatıcı bildirimleri. */@OptIn(ExperimentalTvMaterial3Api::class)
+/** Donanım→yazılım geçişi gibi sessiz kalmaması gereken oynatıcı bildirimleri. */
+@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun NoticeBanner(message: String, modifier: Modifier = Modifier) {
     Row(
@@ -373,3 +459,56 @@ internal fun VideoAspect.resizeMode(): Int = when (this) {
     VideoAspect.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
 }
 
+/**
+ * Oynat/duraklat sayılan medya tuşları. Dizüstü ve TV kumandaları aynı
+ * eylemi farklı anahtarlarla gönderir.
+ */
+private val MEDIA_TOGGLE_KEYS = setOf(Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause)
+
+/** Kanal numarası tamponu: 1 234 kanallı listede dört hane yeter. */
+private const val MAX_CHANNEL_DIGITS = 4
+private const val DIGIT_ENTRY_TIMEOUT_MS = 1_500L
+
+/**
+ * Tuşu rakama çevirir. Üst sıra ve sayısal tuş takımı ayrı tuş kodlarıdır;
+ * ikisi de kabul edilir. Diğer tuşlar `null`.
+ */
+private fun digitFor(key: Key): Int? = when (key) {
+    Key.Zero, Key.NumPad0 -> 0
+    Key.One, Key.NumPad1 -> 1
+    Key.Two, Key.NumPad2 -> 2
+    Key.Three, Key.NumPad3 -> 3
+    Key.Four, Key.NumPad4 -> 4
+    Key.Five, Key.NumPad5 -> 5
+    Key.Six, Key.NumPad6 -> 6
+    Key.Seven, Key.NumPad7 -> 7
+    Key.Eight, Key.NumPad8 -> 8
+    Key.Nine, Key.NumPad9 -> 9
+    else -> null
+}
+
+/** Rakam girişi göstergesi: OSD açılmadan "hangi kanala gidiyorum" görünür. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun DigitEntryBanner(digits: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(NovaColors.Background.copy(alpha = 0.92f), RoundedCornerShape(3.dp))
+            .border(1.dp, NovaColors.Accent.copy(alpha = 0.5f), RoundedCornerShape(3.dp))
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .testTag("player-digit-entry"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = "KANAL",
+            style = NovaType.Label.copy(color = NovaColors.TextMuted),
+            maxLines = 1,
+        )
+        Text(
+            text = digits,
+            style = NovaType.Number.copy(fontSize = 26.sp, color = NovaColors.Text),
+            maxLines = 1,
+        )
+    }
+}

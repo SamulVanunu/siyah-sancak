@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -48,6 +49,8 @@ import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.player.PlaybackController
 import dev.anon.novatv.core.player.PlaybackState
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcon
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaRule
 import dev.anon.novatv.ui.component.NovaTapSurface
@@ -194,6 +197,11 @@ fun TouchPlayerScreen(
             }
             state.notice?.let { message ->
                 NoticeBanner(message = message)
+            }
+            // Rehber satırı: kontrol takımı görünürken yayının adını gösterir.
+            // Kalıcı yazı videoyu perdelediği için OSD'yle birlikte gelir.
+            if (state.osdVisible && state.now != null) {
+                GuideCaption(now = state.now, next = state.next)
             }
         }
 
@@ -344,7 +352,8 @@ private fun TouchOsd(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TouchButton(
-                label = if (state.vod) "‹ Geri" else "‹ Kanal",
+                label = if (state.vod) "Geri" else "Kanal",
+                icon = NovaIcons.Back,
                 onClick = onBackToChannels,
                 modifier = Modifier
                     .weight(1f)
@@ -360,7 +369,8 @@ private fun TouchOsd(
             )
             if (!state.vod) {
                 TouchButton(
-                    label = "Kanal ›",
+                    label = "Kanal",
+                    trailingIcon = NovaIcons.Forward,
                     onClick = { onChannelStep(1) },
                     modifier = Modifier.weight(1f),
                     testTag = "osd-channel-next",
@@ -494,6 +504,10 @@ private fun TouchButton(
     modifier: Modifier = Modifier,
     testTag: String? = null,
     accent: Boolean = false,
+    /** Etiketten önce gelen ikon (geri oku gibi). */
+    icon: Int? = null,
+    /** Etiketten sonra gelen ikon (ileri oku gibi). */
+    trailingIcon: Int? = null,
 ) {
     val shape = RoundedCornerShape(3.dp)
     val idleContainer = if (accent) NovaColors.Accent.copy(alpha = 0.10f) else NovaColors.Surface.copy(alpha = 0.72f)
@@ -516,13 +530,24 @@ private fun TouchButton(
             .heightIn(min = TouchTargetHeight)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
     ) { state ->
-        Text(
-            text = label,
-            style = NovaType.Button.copy(color = state.contentColor, fontSize = 15.sp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (icon != null) {
+                NovaIcon(icon = icon, size = 16.dp, tint = state.contentColor)
+            }
+            Text(
+                text = label,
+                style = NovaType.Button.copy(color = state.contentColor, fontSize = 15.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trailingIcon != null) {
+                NovaIcon(icon = trailingIcon, size = 16.dp, tint = state.contentColor)
+            }
+        }
     }
 }
 
@@ -536,5 +561,36 @@ internal fun formatClock(millis: Long): String {
         "%d:%02d:%02d".format(hours, minutes, seconds)
     } else {
         "%d:%02d".format(minutes, seconds)
+    }
+}
+
+/**
+ * Telefon OSD'sinde tek satırlık rehber: "Şimdi" zorunlu, "Sıradaki" varsa.
+ * Video üstünde okunabilmesi için hafif bir karartma kullanılır.
+ */
+@Composable
+private fun GuideCaption(now: String, next: String?) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(3.dp))
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .testTag("touch-guide"),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = "Şimdi · $now",
+            style = NovaType.Body.copy(color = NovaColors.Text),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (next != null) {
+            Text(
+                text = "Sıradaki · $next",
+                style = NovaType.Small.copy(color = NovaColors.TextMuted),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

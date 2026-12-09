@@ -119,6 +119,59 @@ class PlaybackControllerTest {
         }
     }
 
+    /**
+     * Canlı pencere geride kaldığında kullanıcıya Media3'ün İngilizce
+     * "Source error" metni değil, ne olduğu söylenir ve yeniden denenebilir
+     * sayılır.
+     */
+    @Test
+    fun behindLiveWindowIsTranslatedAndRetryable() {
+        val error = PlaybackException(
+            "Source error",
+            RuntimeException("BehindLiveWindowException"),
+            PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW,
+        )
+        val failed = PlaybackErrorPolicy.map(error)
+
+        assertEquals("Canlı yayın penceresinin gerisinde kaldı.", failed.reason)
+        assertTrue(failed.retryable)
+        assertTrue(PlaybackErrorPolicy.restartsLiveWindow(error))
+    }
+
+    /**
+     * Emülatörde 1080p bir canlı kanal yavaş çözülünce bu hata görüldü:
+     * oynatıcı kendi başına canlı kenara dönemez, liste baştan okunmalı.
+     */
+    @Test
+    fun behindLiveWindowReconnectsInsteadOfShowingError() {
+        val controller = PlaybackController(
+            org.robolectric.RuntimeEnvironment.getApplication(),
+        )
+        try {
+            val error = PlaybackException(
+                "Source error",
+                RuntimeException("BehindLiveWindowException"),
+                PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW,
+            )
+            controller.prepare("http://127.0.0.1:9/live.m3u8")
+            val before = controller.prepareCount
+
+            controller.handleErrorForTest(error)
+
+            assertTrue("canlı kenara dönmek için yeniden hazırlanmalı", controller.prepareCount > before)
+            assertEquals(
+                "Canlı yayın geride kaldı; yayına yeniden bağlanılıyor.",
+                controller.notice.value,
+            )
+            assertTrue(
+                "hata ekranı değil, tampon gösterilmeli",
+                controller.state.value !is PlaybackState.Failed,
+            )
+        } finally {
+            controller.release()
+        }
+    }
+
     @Test
     fun externalSubtitleIsAttachedToMediaItem() {
         val spec = SubtitleSpec(

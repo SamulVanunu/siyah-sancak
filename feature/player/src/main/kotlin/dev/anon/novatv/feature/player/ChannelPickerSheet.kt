@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import dev.anon.novatv.core.model.Channel
+import dev.anon.novatv.core.sync.groupDisplayLabel
 import dev.anon.novatv.ui.component.NovaBadge
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaRule
@@ -236,7 +237,7 @@ private fun ChannelRow(
                 NovaBadge(text = "şimdi", color = NovaColors.AccentText)
             } else if (channel.groupName.isNotBlank()) {
                 Text(
-                    text = channel.groupName,
+                    text = groupDisplayLabel(channel.groupName),
                     style = NovaType.Small.copy(
                         color = if (state.focused) NovaColors.FocusInk else NovaColors.TextDim,
                     ),

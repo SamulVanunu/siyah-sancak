@@ -12,6 +12,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/**
+ * Sistemi PiP çağrısında reddeden konak: Android 12+, etkinliğin PiP bildirimi
+ * yoksa ya da yeniden boyutlandırılamıyorsa `IllegalStateException` atar.
+ */
+class RejectingPipActivity : Activity() {
+    override fun setPictureInPictureParams(params: android.app.PictureInPictureParams) {
+        throw IllegalStateException("Current activity does not support picture-in-picture.")
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
 class PictureInPictureTest {
 
@@ -62,6 +72,23 @@ class PictureInPictureTest {
         activity.setPipFeature(true)
 
         // Otomatik giriş bayrağı sistemde; API 31+ yolunun çağrısı patlamamalı.
+        activity.updatePictureInPictureParams(playing = true)
+
+        assertFalse(activity.isInPictureInPictureMode)
+    }
+
+    /**
+     * Android 12+ bazı konaklarda `setPictureInPictureParams` çağrısını
+     * "Current activity does not support picture-in-picture" diyerek reddeder
+     * (etkinlik PiP bildirimi taşımıyorsa ya da yeniden boyutlandırılamıyorsa).
+     * Oynatıcı ekranını barındıran uygulama bu yüzden çökmemeli.
+     */
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
+    fun updateParamsSurvivesPlatformRejection() {
+        val activity = Robolectric.buildActivity(RejectingPipActivity::class.java).setup().get()
+        activity.setPipFeature(true)
+
         activity.updatePictureInPictureParams(playing = true)
 
         assertFalse(activity.isInPictureInPictureMode)

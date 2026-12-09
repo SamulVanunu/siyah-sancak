@@ -169,6 +169,12 @@ fun PlayerRouteContent(
             }
         },
         onChannelStep = viewModel::stepChannel,
+        onSeekForward = { viewModel.seekForward() },
+        onChannelNumber = viewModel::tuneToNumber,
+        channelOrder = viewModel.channelOrder,
+        onSelectChannel = viewModel::selectChannel,
         onMenuOpenChange = viewModel::keepOsdVisible,
+        // OSD açıkken D-pad ile gezinmek barın ömrünü uzatır.
+        onUserActivity = viewModel::showOsd,
     )
 }

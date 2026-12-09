@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,9 +35,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.player.PlaybackState
 import dev.anon.novatv.core.player.TrackChoice
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPanel
 import dev.anon.novatv.ui.component.NovaPill
@@ -57,16 +63,20 @@ fun PlayerOsd(
     onSelectAudio: (String) -> Unit,
     onSelectSubtitle: (String?) -> Unit,
     onPickSubtitleFile: () -> Unit = {},
+    /** Canlı kanal sırası; boşsa "Kanallar" düğmesi çizilmez. */
+    channels: List<Channel> = emptyList(),
+    onSelectChannel: (Channel) -> Unit = {},
     onMenuOpenChange: (Boolean) -> Unit,
     firstFocusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     var audioMenu by remember { mutableStateOf(false) }
     var subtitleMenu by remember { mutableStateOf(false) }
+    var channelMenu by remember { mutableStateOf(false) }
 
     // Menü açıkken OSD zamanlayıcısı durur; aksi hâlde menü kapanınca
     // kullanıcı boş ekrana döner.
-    val menuOpen = audioMenu || subtitleMenu
+    val menuOpen = audioMenu || subtitleMenu || channelMenu
     LaunchedEffect(menuOpen) { onMenuOpenChange(menuOpen) }
 
     Box(
@@ -142,9 +152,21 @@ fun PlayerOsd(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            // Rehber verisi gerçekten gösterilir: alanlar bir zamanlar sabit
+            // metindi ve oynatıcı hiç rehber sorgulamıyordu.
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                EpgSlot(label = "Şimdi", value = "Yayın bilgisi yok")
-                EpgSlot(label = "Sıradaki", value = "—")
+                EpgSlot(
+                    label = "Şimdi",
+                    value = state.now ?: "Rehber yok",
+                    tag = "osd-epg-now",
+                    modifier = Modifier.weight(1f),
+                )
+                EpgSlot(
+                    label = "Sıradaki",
+                    value = state.next ?: "—",
+                    tag = "osd-epg-next",
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
 
@@ -171,13 +193,34 @@ fun PlayerOsd(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                NovaPill(
-                    label = "‹ Kanallar",
-                    onClick = onBackToChannels,
-                    accent = true,
-                    modifier = Modifier.focusRequester(firstFocusRequester),
-                    testTag = "osd-channels",
-                )
+                if (!state.vod && channels.isNotEmpty()) {
+                    // "‹ Kanallar" oynatmayı kapatıp listeye dönüyordu; kumanda
+                    // ile kanal aramak için yayını kesmek zorundaydın. Liste artık
+                    // yayının üstünde açılır.
+                    NovaPill(
+                        label = "Kanallar",
+                        icon = NovaIcons.List,
+                        onClick = { channelMenu = true },
+                        accent = true,
+                        modifier = Modifier.focusRequester(firstFocusRequester),
+                        testTag = "osd-channel-list",
+                    )
+                    NovaPill(
+                        label = "Çık",
+                        icon = NovaIcons.Back,
+                        onClick = onBackToChannels,
+                        testTag = "osd-channels",
+                    )
+                } else {
+                    NovaPill(
+                        label = "Kanallar",
+                        icon = NovaIcons.Back,
+                        onClick = onBackToChannels,
+                        accent = true,
+                        modifier = Modifier.focusRequester(firstFocusRequester),
+                        testTag = "osd-channels",
+                    )
+                }
 
                 if (state.canSeekBack) {
                     NovaPill(
@@ -237,6 +280,18 @@ fun PlayerOsd(
         )
     }
 
+    if (channelMenu) {
+        ChannelListDialog(
+            channels = channels,
+            currentId = state.channel?.id,
+            onSelect = {
+                onSelectChannel(it)
+                channelMenu = false
+            },
+            onDismiss = { channelMenu = false },
+        )
+    }
+
     if (subtitleMenu) {
         TrackMenuDialog(
             title = "Altyazı",
@@ -255,15 +310,83 @@ fun PlayerOsd(
     }
 }
 
+/**
+ * Yayının üstünde kanal listesi: kumandayla kanal ararken oynatmayı
+ * kapatmak zorunda kalmamak için. Listelenen sıra, CH+/CH- ile dolaşılan
+ * sıranındır ([PlayerViewModel.channelOrder]).
+ */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun EpgSlot(label: String, value: String) {
+internal fun ChannelListDialog(
+    channels: List<Channel>,
+    currentId: Long?,
+    onSelect: (Channel) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val first = channels.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = first)
+    val firstFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { firstFocus.requestFocus() }
+    }
+
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    Dialog(onDismissRequest = onDismiss) {
+        NovaPanel(width = minOf(560.dp, screenWidth - 48.dp)) {
+            NovaLabel("Kanallar")
+            Text(
+                text = "Şimdi izlenen işaretli · ${channels.size} kanal",
+                style = NovaType.Small.copy(color = NovaColors.TextMuted),
+            )
+            NovaRule(Modifier.fillMaxWidth())
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(360.dp)
+                    .testTag("osd-channel-picker"),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                itemsIndexed(items = channels, key = { _, channel -> channel.id }) { index, channel ->
+                    NovaPill(
+                        label = listOfNotNull(channel.number?.toString(), channel.name).joinToString(" "),
+                        onClick = { onSelect(channel) },
+                        selected = channel.id == currentId,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (index == first) Modifier.focusRequester(firstFocus) else Modifier),
+                        testTag = "osd-channel-${channel.id}",
+                    )
+                }
+            }
+            NovaRule(Modifier.fillMaxWidth())
+            NovaPill(label = "Kapat", onClick = onDismiss, testTag = "osd-channel-close")
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun EpgSlot(
+    label: String,
+    value: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+) {
     Row(
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         NovaLabel(label, Modifier.padding(top = 1.dp))
-        Text(value, style = NovaType.Small.copy(color = NovaColors.TextMuted))
+        // Uzun program adları OSD satırını taşırır; tek satırda kesilir.
+        Text(
+            text = value,
+            style = NovaType.Small.copy(color = NovaColors.TextMuted),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag(tag),
+        )
     }
 }
 

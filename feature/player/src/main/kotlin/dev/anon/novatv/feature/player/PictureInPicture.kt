@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import android.util.Rational
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,13 +40,20 @@ object PlayerPip {
 fun Activity.updatePictureInPictureParams(playing: Boolean) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
-    setPictureInPictureParams(
-        PictureInPictureParams.Builder()
-            .setAspectRatio(Rational(16, 9))
-            .setAutoEnterEnabled(playing)
-            .build(),
-    )
+    // Sistem "bu etkinlik PiP desteklemiyor" diyebilir (etkinlik bildirimi
+    // olmayan ya da yeniden boyutlandırılamayan konaklar, bazı TV kutuları).
+    // Bu reddetme oynatmayı düşürmemeli: PiP bir süstür, çökme nedeni değil.
+    runCatching {
+        setPictureInPictureParams(
+            PictureInPictureParams.Builder()
+                .setAspectRatio(Rational(16, 9))
+                .setAutoEnterEnabled(playing)
+                .build(),
+        )
+    }.onFailure { Log.w(TAG, "pip params reddedildi: ${it.message}") }
 }
+
+private const val TAG = "PlayerPip"
 
 fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

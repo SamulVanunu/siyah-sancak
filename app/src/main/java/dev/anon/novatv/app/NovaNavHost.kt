@@ -20,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.paging.compose.collectAsLazyPagingItems
+import dev.anon.novatv.app.common.BackupManager
 import dev.anon.novatv.app.common.NovaGraph
 import dev.anon.novatv.app.common.ParentalGuardDialog
 import dev.anon.novatv.app.common.PlayerRouteContent
@@ -322,6 +323,7 @@ fun NovaNavHost(graph: NovaGraph) {
                     repository = graph.channels,
                     resolver = channelResolver,
                     preferenceStore = graph.preferences,
+                    epg = graph.epg,
                 ),
             )
             LaunchedEffect(recordingId) {
@@ -433,6 +435,7 @@ fun NovaNavHost(graph: NovaGraph) {
                     repository = graph.channels,
                     resolver = channelResolver,
                     preferenceStore = graph.preferences,
+                    epg = graph.epg,
                 ),
             )
             LaunchedEffect(channelId, catchupStart, catchupMinutes) {
@@ -476,6 +479,7 @@ fun NovaNavHost(graph: NovaGraph) {
                     repository = graph.channels,
                     resolver = channelResolver,
                     preferenceStore = graph.preferences,
+                    epg = graph.epg,
                 ),
             )
             LaunchedEffect(movieId, seriesId, episodeId) {
@@ -582,7 +586,7 @@ fun NovaNavHost(graph: NovaGraph) {
                 onSleepMinutes = viewModel::setSleepMinutes,
                 onBackup = {
                     if (hasDocumentPicker(context)) {
-                        backupLauncher.launch("novatv-backup.json")
+                        backupLauncher.launch(BackupManager.FILE_NAME)
                     } else {
                         viewModel.setBusy(true)
                         scope.launch { viewModel.backupFinished(graph.backup.backup(null)) }

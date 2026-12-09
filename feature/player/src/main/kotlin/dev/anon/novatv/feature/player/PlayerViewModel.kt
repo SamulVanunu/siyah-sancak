@@ -18,6 +18,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import dev.anon.novatv.core.sync.EpgNowNext
+import dev.anon.novatv.core.sync.NowNext
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -60,6 +68,9 @@ data class PlayerUiState(
     val notice: String? = null,
     /** Kanal değişiminde kısa süre görünen kanal bandı. */
     val zap: Channel? = null,
+    /** Rehberden "Şimdi" ve "Sıradaki" (`HH:mm Başlık`); rehber yoksa null. */
+    val now: String? = null,
+    val next: String? = null,
 )
 
 class PlayerViewModel(
@@ -67,6 +78,12 @@ class PlayerViewModel(
     private val repository: ChannelRepository,
     private val resolver: ChannelStreamResolver,
     private val preferenceStore: PreferenceStore,
+    /**
+     * Rehber sağlayıcısı. TV oynatıcısının "Şimdi/Sıradaki" alanları bir
+     * zamanlar sabit metin gösteriyordu ("Yayın bilgisi yok"); gerçek rehber
+     * hiç bağlanmamıştı. Sağlayıcı yoksa alanlar boş kalır — uydurulmaz.
+     */
+    private val epg: EpgNowNext? = null,
 ) : ViewModel() {
 
     private val channel = MutableStateFlow<Channel?>(null)
@@ -118,13 +135,24 @@ class PlayerViewModel(
 
     private val identity = combine(channel, title) { channel, title -> channel to title }
 
+    /** Oynanan kanalın rehberi; kanal değişince akış kendiliğinden döner. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val guide: Flow<NowNext> = channel.flatMapLatest { current ->
+        val source = epg
+        if (current == null || source == null) flowOf(NowNext()) else source.nowNext(current.id)
+    }
+
+    // `combine` en çok beş akışı türleriyle birleştirir; rehber verisi kısa
+    // ömürlü durumla (hata/bildirim/kanal bandı) tek demette toplanır.
+    private val transient = combine(messages, guide) { message, guide -> message to guide }
+
     val state: StateFlow<PlayerUiState> = combine(
         identity,
         playbackInfo,
         osdInfo,
         bufferSeconds,
-        messages,
-    ) { identity, playback, osd, buffer, message ->
+        transient,
+    ) { identity, playback, osd, buffer, (message, guide) ->
         PlayerUiState(
             channel = identity.first,
             title = identity.second,
@@ -139,6 +167,8 @@ class PlayerViewModel(
             error = message.first,
             notice = message.second,
             zap = message.third,
+            now = guide.now?.let { "${clockTime(it.startAt)} ${it.title}" },
+            next = guide.next?.let { "${clockTime(it.startAt)} ${it.title}" },
         )
     }.stateIn(
         scope = viewModelScope,
@@ -211,6 +241,24 @@ class PlayerViewModel(
         val current = channel.value ?: return
         // Sıra açılışta bir kez yüklendi; tuş basışı burada disk okuması yapmaz.
         val target = channelStep(channelOrder.value, current.id, delta) ?: return
+        viewModelScope.launch { stageChannel(target) }
+    }
+
+    /**
+     * Kumandadan rakamla kanal seçimi.
+     *
+     * Önce kullanıcının atadığı numara aranır (`number`), yoksa liste sırası
+     * 1'den başlayan numara olarak kullanılır — kutularda yaygın davranış ve
+     * kullanıcı hiç numara atamamışken de tuşların işe yaraması. Eşleşme
+     * yoksa hiçbir şey olmaz; rastgele bir kanala atlanmaz.
+     */
+    fun tuneToNumber(number: Int) {
+        if (vod != null || number <= 0) return
+        val order = channelOrder.value
+        val target = order.firstOrNull { it.number == number }
+            ?: order.getOrNull(number - 1)?.takeIf { order.none { ch -> ch.number != null } }
+            ?: return
+        if (target.id == channel.value?.id) return
         viewModelScope.launch { stageChannel(target) }
     }
 
@@ -491,8 +539,17 @@ class PlayerViewModel(
             repository: ChannelRepository,
             resolver: ChannelStreamResolver,
             preferenceStore: PreferenceStore,
+            epg: EpgNowNext? = null,
         ) = viewModelFactory {
-            initializer { PlayerViewModel(playbackController, repository, resolver, preferenceStore) }
+            initializer {
+                PlayerViewModel(playbackController, repository, resolver, preferenceStore, epg)
+            }
         }
     }
 }
+
+/** Rehber satırı için `HH:mm`; dakika yeterli, saniye gürültü. */
+private fun clockTime(at: Long): String =
+    Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalTime().format(CLOCK)
+
+private val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

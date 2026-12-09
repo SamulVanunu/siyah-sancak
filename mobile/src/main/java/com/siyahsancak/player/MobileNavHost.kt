@@ -54,6 +54,7 @@ import androidx.navigation.navArgument
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
+import dev.anon.novatv.app.common.BackupManager
 import dev.anon.novatv.app.common.NovaGraph
 import dev.anon.novatv.app.common.ParentalGuardDialog
 import dev.anon.novatv.app.common.ParentalGuardState
@@ -388,7 +389,7 @@ private fun MobileGraph(
                 onSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
                 onBackup = {
                     if (hasDocumentPicker(context)) {
-                        backupLauncher.launch("siyah-sancak-yedek.json")
+                        backupLauncher.launch(BackupManager.FILE_NAME)
                     } else {
                         scope.launch {
                             message = runCatching { graph.backup.backup(null) }
@@ -592,6 +593,7 @@ private fun MobileGraph(
                     repository = graph.channels,
                     resolver = channelResolver,
                     preferenceStore = graph.preferences,
+                    epg = graph.epg,
                 ),
             )
             LaunchedEffect(recordingId) {
@@ -704,6 +706,7 @@ private fun MobileGraph(
                     repository = graph.channels,
                     resolver = channelResolver,
                     preferenceStore = graph.preferences,
+                    epg = graph.epg,
                 ),
             )
             LaunchedEffect(channelId, catchupStart, catchupMinutes) {
@@ -747,6 +750,7 @@ private fun MobileGraph(
                     repository = graph.channels,
                     resolver = channelResolver,
                     preferenceStore = graph.preferences,
+                    epg = graph.epg,
                 ),
             )
             LaunchedEffect(movieId, seriesId, episodeId) {
@@ -842,7 +846,7 @@ private fun MobileGraph(
                 onSleepMinutes = viewModel::setSleepMinutes,
                 onBackup = {
                     if (hasDocumentPicker(context)) {
-                        backupLauncher.launch("siyah-sancak-yedek.json")
+                        backupLauncher.launch(BackupManager.FILE_NAME)
                     } else {
                         viewModel.setBusy(true)
                         scope.launch { viewModel.backupFinished(graph.backup.backup(null)) }

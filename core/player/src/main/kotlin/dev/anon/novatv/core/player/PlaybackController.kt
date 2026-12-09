@@ -150,6 +150,12 @@ internal object PlaybackErrorPolicy {
                 } else {
                     "Yayın akışı alınamadı (bağlantı hatası)."
                 }
+
+            PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ->
+                return "Canlı yayın penceresinin gerisinde kaldı."
+
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                return "Sunucu yayını reddetti."
         }
         return cause?.message?.takeIf { it.isNotBlank() }
             ?: error.message?.takeIf { it.isNotBlank() }
@@ -181,10 +187,20 @@ internal object PlaybackErrorPolicy {
         PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
         PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
         PlaybackException.ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED,
+        PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW,
         -> true
 
         else -> false
     }
+
+    /**
+     * Canlı yayında oynatıcı pencerenin gerisine düştüğünde (yavaş cihaz ya da
+     * uzun tampon kesintisi) hata kalıcı değildir: liste baştan okunursa
+     * yayına dönülür. Emülatörde 1080p bir kanal yavaş çözülünce bu durum
+     * görüldü ve kullanıcıya çevrilmemiş "Source error" yazıyordu.
+     */
+    fun restartsLiveWindow(error: PlaybackException): Boolean =
+        error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
 }
 
 /**
@@ -214,6 +230,13 @@ class PlaybackController(private val context: Context) {
 
     private var lastTracks: Tracks? = null
     private var currentUrl: String? = null
+
+    /**
+     * Canlı pencere geride kaldığında yapılan yeniden bağlanma sayısı; yayın
+     * hazır duruma gelince sıfırlanır, böylece saatler sonra yaşanan yeni bir
+     * kesinti de toparlanabilir.
+     */
+    private var liveRestarts = 0
     private var currentHeaders: Map<String, String> = emptyMap()
     private var currentSubtitle: SubtitleSpec? = null
 
@@ -289,6 +312,15 @@ class PlaybackController(private val context: Context) {
 
     fun pause() {
         exoPlayer.pause()
+    }
+
+    /**
+     * Kumandanın tek oynat/duraklat tuşu: çalıyorsa duraklatır, durmuşsa
+     * sürdürür. TV kumandalarında ayrı "oynat" ve "duraklat" tuşu çoğu zaman
+     * yoktur; `play()`/`pause()` çiftini çağıranın bilmesi gerekmez.
+     */
+    fun togglePlayPause() {
+        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
     }
 
     /** VOD ilerlemesi için anlık konum ve süre; canlı yayında süre 0'dır. */
@@ -373,6 +405,16 @@ class PlaybackController(private val context: Context) {
             rebuildFromCurrentPosition()
             return
         }
+        val url = currentUrl
+        if (PlaybackErrorPolicy.restartsLiveWindow(error) && url != null && liveRestarts < MAX_LIVE_RESTARTS) {
+            // Hata ekranı göstermeden canlı kenara dön: listenin baştan
+            // okunması yeterli. Sayaç sınırlı; döngüye giren kaynakta hata
+            // ekranı yine gösterilir.
+            liveRestarts += 1
+            _notice.value = "Canlı yayın geride kaldı; yayına yeniden bağlanılıyor."
+            prepare(url, currentHeaders, subtitle = currentSubtitle)
+            return
+        }
         _state.value = PlaybackErrorPolicy.map(error)
     }
 
@@ -401,7 +443,11 @@ class PlaybackController(private val context: Context) {
         val next = when {
             exoPlayer.playerError != null -> _state.value
             exoPlayer.playbackState == Player.STATE_BUFFERING -> PlaybackState.Buffering
-            exoPlayer.playbackState == Player.STATE_READY -> PlaybackState.Playing
+            exoPlayer.playbackState == Player.STATE_READY -> {
+                liveRestarts = 0
+                PlaybackState.Playing
+            }
+
             else -> PlaybackState.Idle
         }
         _state.value = next
@@ -553,6 +599,9 @@ class PlaybackController(private val context: Context) {
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 15_000
         private const val RETRY_COUNT = 3
+
+        /** Tek kanalda ardışık kaç canlı yayına dönme denemesi yapılır. */
+        private const val MAX_LIVE_RESTARTS = 3
 
         private fun trackId(groupIndex: Int, trackIndex: Int) = "$groupIndex:$trackIndex"
     }
