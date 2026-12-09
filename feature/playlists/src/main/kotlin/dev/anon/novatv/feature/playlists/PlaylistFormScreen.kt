@@ -279,7 +279,7 @@ private fun TvPlaylistForm(
                             state.connectionStatus?.let { status ->
                                 Spacer(Modifier.height(4.dp))
                                 NovaRule(Modifier.fillMaxWidth())
-                                Text(text = "Hesap", style = NovaType.Label)
+                                Text(text = accountSectionLabel(state.type), style = NovaType.Label)
                                 Text(
                                     text = status,
                                     style = NovaType.Small.copy(color = NovaColors.Live),
@@ -432,3 +432,10 @@ object PlaylistsRoutes {
     fun form(playlistId: Long? = null): String =
         if (playlistId == null) "playlists/form" else "playlists/form?playlistId=$playlistId"
 }
+
+/**
+ * Yoklama sonucunun üst başlığı: M3U'de hesap yoktur, adresin kendisi
+ * yoklanır; Xtream/Stalker'da panel hesabı gösterilir.
+ */
+internal fun accountSectionLabel(type: PlaylistType): String =
+    if (type == PlaylistType.M3U) "Liste" else "Hesap"

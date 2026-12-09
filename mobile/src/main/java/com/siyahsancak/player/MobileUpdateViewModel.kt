@@ -13,8 +13,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.anon.novatv.app.common.NovaGraph
 import dev.anon.novatv.core.update.UpdateChecker
 import dev.anon.novatv.core.update.UpdateDownloader
+import dev.anon.novatv.core.update.UpdateCheckResult
 import dev.anon.novatv.core.update.UpdateInfo
-import dev.anon.novatv.core.update.isNewer
+import dev.anon.novatv.core.update.resolveUpdateCheck
+import dev.anon.novatv.core.update.shouldCheckForUpdate
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,20 +88,20 @@ class MobileUpdateViewModel(
     fun check(force: Boolean = false) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            if (!force) {
-                val last = graph.preferences.updateLastCheck.first()
-                if (last != null && now - last < DAY_MS) return@launch
+            if (!shouldCheckForUpdate(graph.preferences.updateLastCheck.first(), now, force)) {
+                return@launch
             }
             _state.value = MobileUpdateState.Checking
             val result = runCatching { checker.latest() }
+            // Damga yalnız başarılı denetimde işlenir (bkz. shouldCheckForUpdate).
             if (result.isSuccess) graph.preferences.setUpdateLastCheck(now)
-            val info = result.getOrNull()
-            _state.value = when {
-                info != null && isNewer(info.version, versionName) -> MobileUpdateState.Available(info)
-                info != null && force -> MobileUpdateState.UpToDate
-                info != null -> MobileUpdateState.Idle
-                force -> MobileUpdateState.Failed("Sürüm denetlenemedi")
-                else -> MobileUpdateState.Idle
+            _state.value = when (
+                val decision = resolveUpdateCheck(result.getOrNull(), versionName, force)
+            ) {
+                is UpdateCheckResult.Available -> MobileUpdateState.Available(decision.info)
+                UpdateCheckResult.UpToDate -> MobileUpdateState.UpToDate
+                UpdateCheckResult.Silent -> MobileUpdateState.Idle
+                UpdateCheckResult.Failed -> MobileUpdateState.Failed("Sürüm denetlenemedi")
             }
         }
     }
@@ -186,9 +188,6 @@ class MobileUpdateViewModel(
     }
 
     companion object {
-        /** Denetimler arası en kısa süre: açılışlar ağa yük olmasın. */
-        private const val DAY_MS = 24 * 60 * 60 * 1000L
-
         fun factory(app: Application, graph: NovaGraph) = viewModelFactory {
             initializer { MobileUpdateViewModel(app, graph) }
         }

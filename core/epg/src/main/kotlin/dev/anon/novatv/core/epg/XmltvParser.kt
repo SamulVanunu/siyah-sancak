@@ -7,7 +7,12 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.io.IOException
+import java.io.StringReader
 import java.util.zip.GZIPInputStream
+import org.xml.sax.EntityResolver
+import org.xml.sax.SAXException
+import org.xml.sax.InputSource
 import javax.xml.parsers.SAXParserFactory
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
@@ -43,19 +48,64 @@ data class XmltvProgram(
  * Saat biçimleri: `YYYYMMDDhhmmss +HHMM`, `YYYYMMDDhhmmss` (bölge saati),
  * ISO-8601 ve `yyyy-MM-dd HH:mm:ss`.
  */
+/** Ayrıştırma sonucu; `error` dolu olsa da önceki kayıtlar çağırana verilmiştir. */
+data class XmltvParseResult(
+    val channels: Int,
+    val programs: Int,
+    /** Belge bir noktada bozuldu: kırpılmış indirme ya da XML olmayan yanıt. */
+    val malformed: Boolean,
+    val error: String? = null,
+) {
+    val empty: Boolean get() = channels == 0 && programs == 0
+}
+
 class XmltvParser(private val zone: ZoneId = ZoneId.systemDefault()) {
 
+    /**
+     * Rehber belgesini akıtır.
+     *
+     * Gerçek dünya dosyaları `<!DOCTYPE tv SYSTEM "xmltv.dtd">` ile başlar.
+     * Bu satır çözümlenmeye kalkılırsa ayrıştırıcı `xmltv.dtd` dosyasını ağdan
+     * ya da diskten ister ve `FileNotFoundException` ile bütün rehber düşer.
+     * DTD'yi sunucuya/cihaza hiç sormayız: boş kaynak döneriz. Aynı şekilde
+     * yarıda kesilmiş indirme (`SAXParseException`) ve XML yerine gelen HTML
+     * hata sayfası da istisna olarak yukarı taşınmaz; o ana kadar okunan
+     * kanallar/programlar korunur, sonuç `malformed` işaretiyle döner.
+     */
     fun parse(
         input: InputStream,
         onChannel: (XmltvChannel) -> Unit = {},
         onProgram: (XmltvProgram) -> Unit,
-    ) {
+    ): XmltvParseResult {
         val factory = SAXParserFactory.newInstance().apply {
             isNamespaceAware = false
             isValidating = false
+            setFeatureQuietly(EXTERNAL_DTD_FEATURE, false)
+            setFeatureQuietly(EXTERNAL_ENTITIES_FEATURE, false)
         }
         val handler = Handler(zone, onChannel, onProgram)
-        factory.newSAXParser().parse(input.gunzipIfNeeded(), handler)
+        val parser = factory.newSAXParser()
+        // DTD isteğini kısa devre yap: boş içerik, hata yok, ağ yok.
+        parser.xmlReader.entityResolver = EntityResolver { _, _ ->
+            InputSource(StringReader(""))
+        }
+        return try {
+            parser.parse(input.gunzipIfNeeded(), handler)
+            XmltvParseResult(handler.channels, handler.programs, malformed = false)
+        } catch (e: SAXException) {
+            XmltvParseResult(handler.channels, handler.programs, malformed = true, error = e.message)
+        } catch (e: IOException) {
+            XmltvParseResult(handler.channels, handler.programs, malformed = true, error = e.message)
+        }
+    }
+
+    private fun SAXParserFactory.setFeatureQuietly(feature: String, value: Boolean) {
+        runCatching { setFeature(feature, value) }
+    }
+
+    private companion object {
+        const val EXTERNAL_DTD_FEATURE = "http://apache.org/xml/features/nonvalidating/load-external-dtd"
+        const val EXTERNAL_ENTITIES_FEATURE = "http://xml.org/sax/features/external-general-entities"
     }
 }
 
@@ -140,22 +190,32 @@ private class Handler(
 
     private var channelId: String? = null
     private var channelName: String? = null
+    private var channelNameLang: String? = null
     private var channelIcon: String? = null
 
     private var program: ProgramState? = null
     private var capture: StringBuilder? = null
     private var captureTarget: CaptureTarget? = null
+    private var captureLang: String? = null
     private var ratingSystem: String? = null
+
+    /** Çağıranın kaç kayıt aldığı; bozuk belgede kısmi sayı raporlanır. */
+    var channels = 0
+        private set
+    var programs = 0
+        private set
 
     override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
         when (qName) {
             "channel" -> {
                 channelId = attributes.value("id")
                 channelName = null
+                channelNameLang = null
                 channelIcon = null
             }
 
-            "display-name" -> if (channelId != null) startCapture(CaptureTarget.CHANNEL_NAME)
+            "display-name" ->
+                if (channelId != null) startCapture(CaptureTarget.CHANNEL_NAME, attributes.value("lang"))
 
             "icon" -> {
                 val src = attributes.value("src")?.takeIf { it.isNotBlank() }
@@ -171,10 +231,15 @@ private class Handler(
                 )
             }
 
-            "title" -> if (program != null) startCapture(CaptureTarget.TITLE)
-            "sub-title" -> if (program != null) startCapture(CaptureTarget.SUB_TITLE)
-            "desc" -> if (program != null) startCapture(CaptureTarget.DESC)
-            "category" -> if (program != null) startCapture(CaptureTarget.CATEGORY)
+            // Çok dilli etiketler: dil özniteliği yakalama anında okunur.
+            "title" ->
+                if (program != null) startCapture(CaptureTarget.TITLE, attributes.value("lang"))
+            "sub-title" ->
+                if (program != null) startCapture(CaptureTarget.SUB_TITLE, attributes.value("lang"))
+            "desc" ->
+                if (program != null) startCapture(CaptureTarget.DESC, attributes.value("lang"))
+            "category" ->
+                if (program != null) startCapture(CaptureTarget.CATEGORY, attributes.value("lang"))
             "rating" -> if (program != null) ratingSystem = attributes.value("system")
             "value" -> if (program != null && ratingSystem != null) startCapture(CaptureTarget.RATING)
             "episode-num" -> if (program != null) {
@@ -194,14 +259,55 @@ private class Handler(
         when (qName) {
             "display-name" -> {
                 if (captureTarget == CaptureTarget.CHANNEL_NAME) {
-                    channelName = captureText()
+                    val lang = captureLang
+                    val text = captureText()
+                    if (takesPrecedence(text, lang, channelName, channelNameLang)) {
+                        channelName = text
+                        channelNameLang = lang
+                    }
                 }
             }
 
-            "title" -> if (captureTarget == CaptureTarget.TITLE) program?.title = captureText().orEmpty()
-            "sub-title" -> if (captureTarget == CaptureTarget.SUB_TITLE) program?.subTitle = captureText()
-            "desc" -> if (captureTarget == CaptureTarget.DESC) program?.description = captureText()
-            "category" -> if (captureTarget == CaptureTarget.CATEGORY) program?.category = captureText()
+            "title" -> if (captureTarget == CaptureTarget.TITLE) {
+                val lang = captureLang
+                val text = captureText()
+                program?.let {
+                    if (takesPrecedence(text, lang, it.title, it.titleLang)) {
+                        it.title = text.orEmpty()
+                        it.titleLang = lang
+                    }
+                }
+            }
+            "sub-title" -> if (captureTarget == CaptureTarget.SUB_TITLE) {
+                val lang = captureLang
+                val text = captureText()
+                program?.let {
+                    if (takesPrecedence(text, lang, it.subTitle, it.subTitleLang)) {
+                        it.subTitle = text
+                        it.subTitleLang = lang
+                    }
+                }
+            }
+            "desc" -> if (captureTarget == CaptureTarget.DESC) {
+                val lang = captureLang
+                val text = captureText()
+                program?.let {
+                    if (takesPrecedence(text, lang, it.description, it.descLang)) {
+                        it.description = text
+                        it.descLang = lang
+                    }
+                }
+            }
+            "category" -> if (captureTarget == CaptureTarget.CATEGORY) {
+                val lang = captureLang
+                val text = captureText()
+                program?.let {
+                    if (takesPrecedence(text, lang, it.category, it.categoryLang)) {
+                        it.category = text
+                        it.categoryLang = lang
+                    }
+                }
+            }
             "value" -> if (captureTarget == CaptureTarget.RATING) {
                 program?.rating = captureText()
                 ratingSystem = null
@@ -213,7 +319,9 @@ private class Handler(
 
             "channel" -> {
                 val id = channelId
+                channelNameLang = null
                 if (!id.isNullOrBlank()) {
+                    channels++
                     onChannel(
                         XmltvChannel(
                             id = id,
@@ -232,6 +340,7 @@ private class Handler(
                     val start = state.start
                     val title = state.title.trim()
                     if (start != null && state.channelId.isNotBlank() && title.isNotEmpty()) {
+                        programs++
                         onProgram(
                             XmltvProgram(
                                 channelId = state.channelId,
@@ -254,17 +363,35 @@ private class Handler(
         }
     }
 
-    private fun startCapture(target: CaptureTarget) {
+    private fun startCapture(target: CaptureTarget, lang: String? = null) {
         capture = StringBuilder()
         captureTarget = target
+        captureLang = lang?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
     }
 
     private fun captureText(): String? {
         val text = capture?.toString()?.trim()?.takeIf { it.isNotEmpty() }
         capture = null
         captureTarget = null
+        captureLang = null
         return text
     }
+
+    /**
+     * Çok dilli etiketlerde sıra: etiketsiz ya da Türkçe etiket, diğer dillerden
+     * önce gelir. Gerçek beslemeler `<title lang="tr">` ve `<title lang="en">`
+     * ikisini birden yazar; sonuncusu kazanırsa rehber İngilizce görünür.
+     */
+    private fun langRank(lang: String?): Int =
+        if (lang == null || lang == "tr" || lang.startsWith("tr-")) 0 else 1
+
+    /**
+     * Yeni metin mevcut olandan daha yeğ dildeyse (ya da slot boşsa) yazılır.
+     * `title` boş metinle başlar; bu yüzden "boş slot" null değil, boşluksuz
+     * metinsizliktir — yalnız `null` demek başlığın hiç yazılmamasına yol açar.
+     */
+    private fun takesPrecedence(text: String?, lang: String?, current: String?, currentLang: String?): Boolean =
+        text != null && (current.isNullOrEmpty() || langRank(lang) < langRank(currentLang))
 
     private fun Attributes.value(name: String): String? =
         getValue(name)?.takeIf { it.isNotBlank() }
@@ -275,9 +402,13 @@ private class Handler(
         val stop: Long?,
     ) {
         var title: String = ""
+        var titleLang: String? = null
         var subTitle: String? = null
+        var subTitleLang: String? = null
         var description: String? = null
+        var descLang: String? = null
         var category: String? = null
+        var categoryLang: String? = null
         var rating: String? = null
         var episodeNum: String? = null
         var episodeSystem: String? = null

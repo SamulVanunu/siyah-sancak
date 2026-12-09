@@ -342,12 +342,14 @@ internal fun CompactPill(
     label: String,
     onClick: () -> Unit,
     accent: Boolean = false,
+    icon: Int? = null,
     testTag: String? = null,
 ) {
     NovaPill(
         label = label,
         onClick = onClick,
         accent = accent,
+        icon = icon,
         modifier = Modifier.heightIn(min = CompactControlHeight),
         testTag = testTag,
     )

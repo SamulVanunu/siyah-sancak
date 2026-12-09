@@ -11,6 +11,7 @@ import dev.anon.novatv.core.model.StreamFormat
 import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.core.network.SourceHttp
 import dev.anon.novatv.core.network.SourceNetworkException
+import dev.anon.novatv.core.network.SourceProtocolException
 import dev.anon.novatv.core.source.EpgSource
 import dev.anon.novatv.core.source.SourceAdapter
 import dev.anon.novatv.core.source.SourceAdapterFactory
@@ -33,11 +34,68 @@ class M3uAdapter(
 
     override val type = PlaylistType.M3U
 
-    override suspend fun authenticate(): SourceAccount = SourceAccount(status = "Active")
+    /**
+     * Liste adresini gerçekten yoklar.
+     *
+     * Eski gövde sabit `SourceAccount(status = "Active")` döndürüyordu: "Test
+     * et" düğmesi ölü adreste bile "Active" diyordu (silinen sahte panelin
+     * kalıntısı). Artık akış açılır, başlık penceresi okunur ve içerik M3U
+     * değilse (HTTP 200 ile gelen HTML hata sayfası, yanlış adres) hata verilir.
+     * Tam liste indirilmez; senkron `live()` ile zaten indirir.
+     */
+    override suspend fun authenticate(): SourceAccount {
+        val probe = http.withStream(baseUrl, headers) { response ->
+            val body = response.body ?: throw SourceNetworkException("M3U yanıtı boş")
+            body.byteStream().bufferedReader(Charsets.UTF_8).use { reader -> readProbe(reader) }
+        }
+        if (!probe.looksLikeM3u) {
+            throw SourceProtocolException("Adres bir M3U listesi döndürmedi")
+        }
+        val count = if (probe.exact) "${probe.entries} kanal" else "${probe.entries}+ kanal"
+        return SourceAccount(status = "Liste erişilebilir · $count")
+    }
+
+    private class Probe(
+        val looksLikeM3u: Boolean,
+        /** Sayım liste bitmeden kesildiyse alt sınırdır. */
+        val exact: Boolean,
+        val entries: Int,
+    )
+
+    /**
+     * İçerik M3U mu: ilk satır ya da penceredeki bir satır `#EXT` bildirimi
+     * olmalı. HTML hata sayfası (`<html>…`) ya da düz metin bu testten geçmez.
+     */
+    private fun looksLikeM3u(header: String?, entries: Int): Boolean =
+        entries > 0 || header?.startsWith("#EXT") == true
+
+    /** Başlık penceresi: tam liste indirmeden "bu bir M3U mu" sorusunu yanıtlar. */
+    private fun readProbe(reader: java.io.BufferedReader): Probe {
+        var entries = 0
+        var lines = 0
+        var header: String? = null
+        while (lines < PROBE_LINES) {
+            val line = reader.readLine() ?: return Probe(
+                looksLikeM3u = looksLikeM3u(header, entries),
+                exact = true,
+                entries = entries,
+            )
+            val trimmed = line.trim()
+            if (trimmed.isEmpty()) continue
+            if (header == null) header = trimmed
+            if (trimmed.startsWith("#EXTINF")) entries++
+            lines++
+        }
+        return Probe(
+            looksLikeM3u = looksLikeM3u(header, entries),
+            exact = false,
+            entries = entries,
+        )
+    }
 
     override suspend fun live(onProgress: (Int) -> Unit): List<Channel> {
         val channels = ArrayList<Channel>()
-        val meta = http.openStream(baseUrl, headers).use { response ->
+        val meta = http.withStream(baseUrl, headers) { response ->
             val body = response.body ?: throw SourceNetworkException("M3U yanıtı boş")
             body.byteStream().use { stream ->
                 M3uParser().parse(playlist.id, stream) { channel ->
@@ -79,6 +137,13 @@ class M3uAdapter(
 
     private companion object {
         const val PROGRESS_STEP = 500
+
+        /**
+         * Yoklama penceresi: 5 000 satır tipik bir listede ~2 500 kanala denk
+         * gelir. Daha büyük listede sayı "N+ kanal" diye alt sınır olarak
+         * raporlanır — toplam uydurulmaz.
+         */
+        const val PROBE_LINES = 5_000
     }
 }
 

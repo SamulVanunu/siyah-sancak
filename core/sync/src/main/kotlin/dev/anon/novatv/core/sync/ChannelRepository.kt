@@ -24,6 +24,25 @@ import java.util.concurrent.atomic.AtomicLong
 /** "Son izlenenler" sanal grubunun anahtarı; gerçek bir grup adıyla çakışmaz. */
 const val RECENT_GROUP_KEY = "__recent"
 
+/**
+ * Gerçek bir grup adı taşımayan kaynak yer tutucuları.
+ *
+ * iptv-org ve benzeri listeler grup alanı boş kalan kanalları
+ * "Undefined"/"UNKNOWN" gibi İngilizce bir yer tutucuyla yazıyor; bu ad
+ * kullanıcıya grup adı gibi görünüyordu. Grup anahtarı ham kalır (süzgeç
+ * bozulmaz), yalnız gösterilen etiket "Diğer"e çevrilir.
+ */
+private val PlaceholderGroupNames = setOf(
+    "undefined", "unknown", "null", "nil", "none", "n/a", "na", "-", "--", "other", "others",
+)
+
+/** Grubun ekranda görünecek adı; yer tutucular "Diğer" olur. */
+fun groupDisplayLabel(name: String): String {
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) return "Grup yok"
+    return if (trimmed.lowercase() in PlaceholderGroupNames) "Diğer" else trimmed
+}
+
 data class GroupItem(val key: String, val label: String, val count: Int)
 
 data class ChannelFilter(
@@ -91,7 +110,15 @@ class RoomChannelRepository(
                             if (recentCount > 0) {
                                 add(GroupItem(key = RECENT_GROUP_KEY, label = "Son izlenenler", count = recentCount))
                             }
-                            counts.forEach { add(GroupItem(key = it.name, label = it.name, count = it.count)) }
+                            counts.forEach {
+                                add(
+                                    GroupItem(
+                                        key = it.name,
+                                        label = groupDisplayLabel(it.name),
+                                        count = it.count,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }

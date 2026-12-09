@@ -101,7 +101,7 @@ class UpdateDownloader(private val http: OkHttpClient) {
     }
 
     private companion object {
-        const val USER_AGENT = "NovaTV"
+        const val USER_AGENT = "SiyahSancak"
         const val BUFFER_SIZE = 64 * 1024
     }
 }

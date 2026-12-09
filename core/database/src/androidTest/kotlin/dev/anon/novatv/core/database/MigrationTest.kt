@@ -5,6 +5,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -12,7 +13,9 @@ import org.junit.runner.RunWith
 
 /**
  * Şema yükseltmeleri: v1 → v2 dört nullable kolon ekler, v2 → v3 +18 işareti
- * için `channel.isAdult` ekler. Her iki durumda da mevcut kayıtlar korunur.
+ * için `channel.isAdult` ekler, v3 → v4 kadroya mühür ve öz geçmiş sütunu
+ * ekler. Her basamakta mevcut kayıtlar (PIN dahil) korunur; eski kurulumlar
+ * birden fazla göçten sırayla geçer.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -100,6 +103,84 @@ class MigrationTest {
         db.query("SELECT COUNT(*) FROM channel WHERE playlistId = 1").use { cursor ->
             assertTrue(cursor.moveToFirst())
             assertEquals(1, cursor.getInt(0))
+        }
+    }
+
+    @Test
+    fun migrate3To4AddsEmblemAndBioKeepingPinnedProfiles() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL(
+                """
+                INSERT INTO profile (id, name, pinHash, maxRating, isKids)
+                VALUES (1, 'Sancar', 'hash-1', NULL, 0)
+                """.trimIndent(),
+            )
+            execSQL(
+                """
+                INSERT INTO profile (id, name, pinHash, maxRating, isKids)
+                VALUES (2, 'Çırak', NULL, '7', 1)
+                """.trimIndent(),
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_3_4)
+
+        // Kadro genişler ama eski profil kaydı ve PIN'i olduğu gibi durur;
+        // mühür null kalır, uygulama sıraya göre bir mühür türetir.
+        db.query("SELECT name, pinHash, maxRating, isKids, emblem, bio FROM profile ORDER BY id")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Sancar", cursor.getString(0))
+                assertEquals("hash-1", cursor.getString(1))
+                assertTrue(cursor.isNull(4))
+                assertTrue(cursor.isNull(5))
+
+                assertTrue(cursor.moveToNext())
+                assertEquals("Çırak", cursor.getString(0))
+                assertTrue(cursor.isNull(1))
+                assertEquals("7", cursor.getString(2))
+                assertEquals(1, cursor.getInt(3))
+                assertTrue(cursor.isNull(4))
+                assertTrue(cursor.isNull(5))
+                assertFalse(cursor.moveToNext())
+            }
+
+        // Yeni sütunlara yazmak mümkün olmalı (kadro düzenleme bundan sonra çalışır).
+        db.execSQL("UPDATE profile SET emblem = 'DOT', bio = 'Yedi yaş.' WHERE id = 2")
+        db.query("SELECT emblem, bio FROM profile WHERE id = 2").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("DOT", cursor.getString(0))
+            assertEquals("Yedi yaş.", cursor.getString(1))
+        }
+    }
+
+    @Test
+    fun migrate2To4RunsWholeChainForOldInstalls() {
+        helper.createDatabase(TEST_DB, 2).apply {
+            execSQL(
+                """
+                INSERT INTO profile (id, name, pinHash, maxRating, isKids)
+                VALUES (1, 'Katip', 'hash-1', NULL, 0)
+                """.trimIndent(),
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_2_3, MIGRATION_3_4)
+
+        // Kanal tablosu da zincirden geçti: v3'ün +18 sütunu ve v4'ün
+        // profil sütunları aynı veritabanında bir arada.
+        db.query("PRAGMA table_info(channel)").use { cursor ->
+            val columns = generateSequence { if (cursor.moveToNext()) cursor.getString(1) else null }
+                .toList()
+            assertTrue(columns.contains("isAdult"))
+        }
+        db.query("SELECT name, emblem, bio FROM profile").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Katip", cursor.getString(0))
+            assertTrue(cursor.isNull(1))
+            assertTrue(cursor.isNull(2))
         }
     }
 

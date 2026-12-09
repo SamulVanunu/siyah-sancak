@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -160,7 +161,8 @@ class PlaylistFormTest {
         rule.onNodeWithTag("test-connection").performSemanticsAction(SemanticsActions.OnClick)
         rule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
-                rule.onNodeWithTag("connection-status").assertTextEquals("Active")
+                // Panel "Active" der, arayüz Türkçe gösterir (bkz. accountStatusLabel).
+                rule.onNodeWithTag("connection-status").assertTextEquals("Etkin")
                 true
             }.getOrDefault(false)
         }
@@ -178,6 +180,46 @@ class PlaylistFormTest {
         assertEquals("demo", credentials.values[saved.id]?.username)
         assertNotNull(credentials.values[saved.id]?.password)
         assertNull("kimlik Room'a düz metin yazılmamalı", saved.username)
+    }
+
+    /**
+     * Formdan başlatılan M3U denemesi ana iş parçacığında ağa çıkmamalı.
+     *
+     * `test()` Main bağlamında çalışır; OkHttp gövdesi Main'de okunduğunda
+     * Android 9 ve üzerinde `NetworkOnMainThreadException` fırlatılır ve
+     * kullanıcı yalnızca "Bağlantı kurulamadı" görürdü. Xtream yolu
+     * `getText()` içinde `withContext(IO)` olduğu için bu tuzak orada yoktu.
+     */
+    @Test
+    fun m3uTestFromFormReachesServerOffTheMainThread() {
+        val server = startServer()
+        server.enqueue(
+            MockResponse().setBody(
+                """
+                #EXTM3U
+                #EXTINF:-1 tvg-id="trt1.tr" group-title="Ulusal",TRT 1
+                https://ornek.example/a.m3u8
+                #EXTINF:-1 tvg-id="atv.tr" group-title="Ulusal",ATV
+                https://ornek.example/b.m3u8
+                """.trimIndent(),
+            ),
+        )
+        val form = PlaylistFormViewModel(
+            repository = playlists,
+            testConnection = { playlist, creds -> registry.adapterFor(playlist, creds).authenticate() },
+        )
+        rule.setContent { NovaTheme { PlaylistFormHost(form) } }
+
+        rule.onNodeWithTag("type-M3U").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithTag("field-name").performTextInput("Test listesi")
+        rule.onNodeWithTag("field-url").performTextInput(server.url("/liste.m3u").toString())
+        rule.onNodeWithTag("test-connection").performSemanticsAction(SemanticsActions.OnClick)
+
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithTag("connection-status").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithTag("connection-status").assertTextEquals("Liste erişilebilir · 2 kanal")
+        rule.onNodeWithTag("form-error").assertDoesNotExist()
     }
 
     @Test

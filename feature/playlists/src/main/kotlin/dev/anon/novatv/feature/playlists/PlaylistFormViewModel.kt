@@ -1,5 +1,6 @@
 package dev.anon.novatv.feature.playlists
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -9,14 +10,23 @@ import dev.anon.novatv.core.model.Playlist
 import dev.anon.novatv.core.model.PlaylistType
 import dev.anon.novatv.core.model.SourceAccount
 import dev.anon.novatv.core.model.SyncState
+import dev.anon.novatv.core.model.redactUrl
+import dev.anon.novatv.core.network.SourceAuthException
+import dev.anon.novatv.core.network.SourceNetworkException
+import dev.anon.novatv.core.network.SourceProtocolException
 import dev.anon.novatv.core.source.SourceAdapterRegistry
 import dev.anon.novatv.core.sync.PlaylistRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 data class PlaylistFormState(
     val id: Long? = null,
@@ -50,12 +60,47 @@ data class PlaylistFormState(
     }
 }
 
+/**
+ * Panel durumunu Türkçe gösterir. Xtream panelleri `Active`/`Expired` gibi
+ * İngilizce değerler döndürür; bilinmeyen değer olduğu gibi bırakılır ki
+ * kullanıcı panelde gördüğü metni arayüzde de bulabilsin.
+ */
+internal fun accountStatusLabel(status: String): String = when (status.trim().lowercase()) {
+    "active" -> "Etkin"
+    "trial" -> "Deneme süresi"
+    "expired" -> "Süresi dolmuş"
+    "banned", "disabled" -> "Kapalı"
+    else -> status.trim()
+}
+
+/**
+ * Bağlantı denemesinin hatasını anlaşılır bir satıra çevirir.
+ *
+ * Önceden her başarısızlık `error.message ?: "Bağlantı kurulamadı"` ile tek
+ * kelimeye iniyordu; mesajı olmayan bir `IOException` ya da iptal durumunda
+ * kullanıcı kendi sunucusu hakkında hiçbir bilgi alamıyordu. Bilinen hata
+ * sınıfları Türkçe karşılığıyla söylenir, bilinende en azından sınıf adı kalır.
+ */
+internal fun testFailureLabel(error: Throwable): String = when (error) {
+    is SourceAuthException -> "Kimlik reddedildi — kullanıcı adı veya şifre hatalı"
+    is SourceProtocolException -> error.message ?: "Adres beklenen yanıtı vermedi"
+    is SourceNetworkException -> error.message ?: "Sunucuya ulaşılamadı"
+    is UnknownHostException -> "Sunucu bulunamadı — adresi denetleyin"
+    is ConnectException -> "Sunucuya bağlanılamadı — adres ve portu denetleyin"
+    is SocketTimeoutException -> "Sunucu yanıt vermedi (zaman aşımı)"
+    is SSLException -> "Güvenli bağlantı kurulamadı — sertifika hatası"
+    else -> error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+}
+
 class PlaylistFormViewModel(
     private val repository: PlaylistRepository,
     private val playlistId: Long? = null,
-    private val testConnection: suspend (Playlist, Credentials) -> SourceAccount = { _, _ ->
-        SourceAccount(status = "Active")
-    },
+    /**
+     * Kaynağı gerçekten yoklar; varsayılanı yok çünkü "her zaman başarılı" bir
+     * varsayılan, bağlamayı unutturan bir grafikte düğmeyi sessizce yalancıya
+     * çevirir (eski halde M3U testi her adreste "Active" diyordu).
+     */
+    private val testConnection: suspend (Playlist, Credentials) -> SourceAccount,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PlaylistFormState(id = playlistId))
@@ -82,15 +127,19 @@ class PlaylistFormViewModel(
         if (!snapshot.canSave || snapshot.testing) return
         _state.update { it.copy(testing = true, error = null, testResult = null) }
         viewModelScope.launch {
-            runCatching { testConnection(snapshot.toPlaylist(), snapshot.toCredentials()) }
-                .onSuccess { account ->
-                    _state.update { it.copy(testing = false, testResult = account.status) }
+            try {
+                val account = testConnection(snapshot.toPlaylist(), snapshot.toCredentials())
+                _state.update {
+                    it.copy(testing = false, testResult = accountStatusLabel(account.status))
                 }
-                .onFailure { error ->
-                    _state.update {
-                        it.copy(testing = false, error = error.message ?: "Bağlantı kurulamadı")
-                    }
-                }
+            } catch (cancelled: CancellationException) {
+                // Ekran kapanırken gelen iptal bir hata değil; kullanıcıya
+                // "bağlantı hatası" diye gösterilmez.
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "Bağlantı denemesi başarısız: ${redactUrl(snapshot.url)}", error)
+                _state.update { it.copy(testing = false, error = testFailureLabel(error)) }
+            }
         }
     }
 
@@ -170,6 +219,8 @@ class PlaylistFormViewModel(
     )
 
     companion object {
+        const val TAG = "PlaylistForm"
+
         fun factory(
             repository: PlaylistRepository,
             playlistId: Long? = null,

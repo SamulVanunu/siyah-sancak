@@ -11,7 +11,7 @@ import java.io.File
  * dizini. TV kutularında SAF seçici çoğu zaman yok; bu yüzden dış dizin
  * varsayılan ve izin gerektirmeyen yoldur.
  */
-class RecordingStorage(context: Context) {
+open class RecordingStorage(context: Context) {
 
     private val appContext = context.applicationContext
 
@@ -23,13 +23,14 @@ class RecordingStorage(context: Context) {
 
     fun fileFor(plan: RecordingPlan): File = File(directory(), recordingFileName(plan))
 
-    fun freeBytes(): Long = runCatching {
+    /** Testte sabit değer verilebilmesi için açık. */
+    open fun freeBytes(): Long = runCatching {
         val stat = StatFs(directory().absolutePath)
         stat.availableBlocksLong * stat.blockSizeLong
     }.getOrDefault(Long.MAX_VALUE)
 
     /** Kayıt süresi ve tahmini bit hızına göre yer var mı? */
-    fun hasRoom(plan: RecordingPlan, bitsPerSecond: Long = ESTIMATED_BPS): Boolean {
+    open fun hasRoom(plan: RecordingPlan, bitsPerSecond: Long = ESTIMATED_BPS): Boolean {
         val estimated = plan.durationMs / 1000L * bitsPerSecond / 8L
         return freeBytes() > estimated + MIN_FREE_BYTES
     }

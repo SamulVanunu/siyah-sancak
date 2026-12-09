@@ -51,17 +51,30 @@ class SourceHttp(
     fun newCall(url: String, headers: Map<String, String> = emptyMap()): Call =
         client.newCall(request(url, headers))
 
-    suspend fun openStream(url: String, headers: Map<String, String> = emptyMap()): Response =
-        withContext(Dispatchers.IO) {
-            val response = client.newCall(request(url, headers)).execute()
+    /**
+     * Akışı açar ve [block]'ı yanıtla birlikte çağırır; gövde okuması
+     * [Dispatchers.IO] içinde kalır.
+     *
+     * Eski imza `Response` döndürüyordu: gövdeyi okumak çağıranın iş
+     * parçacığına kalıyordu. "Test et" düğmesi bağlamı Main olduğu için
+     * Android 9 ve üzerinde `NetworkOnMainThreadException` fırlatılıyordu
+     * (rehber indirmede aynı tuzak `withContext(IO)` ile kapatılmıştı).
+     * Gövde artık burada okunduğu için tuzak bir daha kurulamaz.
+     */
+    suspend fun <T> withStream(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        block: suspend (Response) -> T,
+    ): T = withContext(Dispatchers.IO) {
+        client.newCall(request(url, headers)).execute().use { response ->
             if (!response.isSuccessful) {
                 val code = response.code
-                response.close()
                 if (code == 401 || code == 403) throw SourceAuthException("Kimlik reddedildi (HTTP $code)")
                 throw SourceNetworkException("Akış açılamadı (HTTP $code)")
             }
-            response
+            block(response)
         }
+    }
 
     private fun request(url: String, headers: Map<String, String>): Request =
         Request.Builder()

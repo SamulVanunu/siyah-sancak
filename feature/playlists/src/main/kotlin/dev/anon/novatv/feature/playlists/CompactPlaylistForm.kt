@@ -28,10 +28,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.core.model.PlaylistType
+import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.ui.component.NovaBackground
 import dev.anon.novatv.ui.component.NovaBadge
+import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPill
 import dev.anon.novatv.ui.component.NovaRule
@@ -98,7 +99,12 @@ internal fun CompactPlaylistForm(
                 // Geri yalnız formun sonunda kalırsa üç ekran kaydırmak
                 // gerekir; başlığın altında da bir çıkış var.
                 CompactPillRow {
-                    CompactPill(label = "‹ Geri", onClick = onBack, testTag = "form-back-top")
+                    CompactPill(
+                        label = "Geri",
+                        onClick = onBack,
+                        icon = NovaIcons.Back,
+                        testTag = "form-back-top",
+                    )
                 }
                 NovaRule(Modifier.fillMaxWidth())
 
@@ -203,7 +209,7 @@ internal fun CompactPlaylistForm(
 
                     state.connectionStatus?.let { status ->
                         NovaRule(Modifier.fillMaxWidth())
-                        Text(text = "Hesap", style = NovaType.Label)
+                        Text(text = accountSectionLabel(state.type), style = NovaType.Label)
                         Text(
                             text = status,
                             style = NovaType.Small.copy(color = NovaColors.Live),

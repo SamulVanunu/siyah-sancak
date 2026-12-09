@@ -28,7 +28,7 @@ class BackupManager(
 
     suspend fun backup(target: Uri?): String = withContext(Dispatchers.IO) {
         val payload = JSONObject().apply {
-            put("app", "novatv")
+            put("app", MARKER)
             put("version", 1)
             put("createdAt", System.currentTimeMillis())
             put("settings", JSONObject(preferences.exportValues()))
@@ -69,12 +69,17 @@ class BackupManager(
                 stream.readBytes().toString(Charsets.UTF_8)
             }
         } else {
+            // Eski sürümlerin hızlı yedeği farklı addaydı: kullanıcı yeni adı
+            // görmeden kaybolsun istemeyiz.
             defaultFile().takeIf { it.exists() }?.readText()
+                ?: legacyFile().takeIf { it.exists() }?.readText()
         } ?: return@withContext "Yedek dosyası bulunamadı"
 
         val root = runCatching { JSONObject(text) }.getOrNull()
             ?: return@withContext "Yedek okunamadı"
-        if (root.optString("app") != "novatv") return@withContext "Bu bir Siyah Sancak yedeği değil"
+        if (root.optString("app") !in ACCEPTED_MARKERS) {
+            return@withContext "Bu bir Siyah Sancak yedeği değil"
+        }
 
         val settings = root.optJSONObject("settings") ?: JSONObject()
         applySettings(settings)
@@ -101,8 +106,13 @@ class BackupManager(
         "Yedek geri yüklendi" + if (added > 0) " · $added profil eklendi" else ""
     }
 
-    fun defaultFile(): File =
-        File(context.getExternalFilesDir(null) ?: context.filesDir, "novatv-backup.json")
+    fun defaultFile(): File = File(directory(), FILE_NAME)
+
+    /** Marka değişmeden önceki hızlı yedek dosyası (salt okunur). */
+    fun legacyFile(): File = File(directory(), LEGACY_FILE_NAME)
+
+    private fun directory(): File =
+        context.getExternalFilesDir(null) ?: context.filesDir
 
     private suspend fun applySettings(settings: JSONObject) {
         if (settings.has("appearance_dark")) {
@@ -136,4 +146,15 @@ class BackupManager(
 
     /** Profil listesindeki gizli alanları dışa vurmamak için yardımcı. */
     fun sanitize(profile: Profile): Profile = profile.copy(pinHash = null)
+
+    companion object {
+        /** Yedek dosyasının kendi marka işaretçisi. */
+        const val MARKER = "siyah-sancak"
+
+        /** Yedeği okunabilen işaretçiler; eski kurulumlar `novatv` yazıyordu. */
+        val ACCEPTED_MARKERS: Set<String> = setOf(MARKER, "novatv")
+
+        const val FILE_NAME = "siyah-sancak-yedek.json"
+        const val LEGACY_FILE_NAME = "novatv-backup.json"
+    }
 }

@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE tv SYSTEM "xmltv.dtd">
+<tv source-info-name="ornek-grabber" generator-info-name="WebGrab+Plus/w V4.4" date="20261206120000 +0300">
+	<channel id="trt1.tr@SD">
+		<display-name lang="tr">TRT 1</display-name>
+		<display-name lang="en">TRT 1 HD</display-name>
+		<icon src="https://ornek.example/logo/trt1.png" />
+	</channel>
+	<channel id="atv.tr@HD">
+		<display-name>ATV</display-name>
+	</channel>
+	<channel id="showtv.tr">
+		<display-name lang="tr">Show TV</display-name>
+		<url>https://ornek.example/showtv</url>
+	</channel>
+	<programme start="20261206190000 +0300" stop="20261206200000 +0300" channel="trt1.tr@SD" clumpidx="1/2">
+		<title lang="tr">Ana Haber</title>
+		<title lang="en">Main News</title>
+		<sub-title lang="tr">Akşam bülteni</sub-title>
+		<desc lang="tr">Günün gelişmeleri &amp; yorumlar &#304;stanbul&#39;dan.</desc>
+		<credits><director>Ali Veli</director><actor>Ayşe Yılmaz</actor></credits>
+		<category lang="tr">Haber</category>
+		<category lang="en">News</category>
+		<country>TR</country>
+		<star-rating><value>4/5</value></star-rating>
+		<rating system="TBM"><value>7</value></rating>
+		<episode-num system="xmltv_ns">0.4/10.</episode-num>
+		<audio><stereo>stereo</stereo></audio>
+		<previously-shown start="20260901190000 +0300" />
+		<new />
+		<icon src="https://ornek.example/epg/ana-haber.jpg" />
+	</programme>
+	<programme start="20261206230000 +0300" stop="20261207001500 +0300" channel="atv.tr@HD">
+		<title lang="tr">Gece Kuşağı</title>
+		<previously-shown />
+	</programme>
+	<programme start="20261207001500 +0300" channel="showtv.tr">
+		<title lang="tr">Kapanış</title>
+	</programme>
+	<programme start="20261206183000 +0300" stop="20261206190000 +0300" channel="tanimsiz.tr@SD">
+		<title lang="tr">Bağlantısız Kanal</title>
+	</programme>
+	<magazine />
+</tv>

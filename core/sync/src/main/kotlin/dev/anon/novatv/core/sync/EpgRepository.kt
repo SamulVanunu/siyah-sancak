@@ -6,6 +6,7 @@ import dev.anon.novatv.core.database.entity.ChannelEntity
 import dev.anon.novatv.core.database.entity.EpgChannelEntity
 import dev.anon.novatv.core.database.entity.EpgProgramEntity
 import dev.anon.novatv.core.database.mapper.toModel
+import dev.anon.novatv.core.epg.XmltvParseResult
 import dev.anon.novatv.core.epg.XmltvParser
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.model.EpgProgram
@@ -160,14 +161,16 @@ class EpgRepository(
             stored += chunk.size
         }
 
+        var parseResult = XmltvParseResult(channels = 0, programs = 0, malformed = false)
+
         // Ağ ve ayrıştırma ana iş parçacığında çalışmamalı: OkHttp yanıtı
         // kapatırken kalan baytları okuyor ve StrictMode bunu engelliyor.
         withContext(Dispatchers.IO) {
-            http.openStream(source.url, source.headers).use { body ->
+            http.withStream(source.url, source.headers) { body ->
                 val stream = body.body?.byteStream()
                     ?: throw SourceNetworkException("EPG yanıtı boş")
                 stream.use { input ->
-                    XmltvParser(zone).parse(
+                    parseResult = XmltvParser(zone).parse(
                         input = input,
                         onChannel = { xmlChannel ->
                             seenChannels++
@@ -238,6 +241,21 @@ class EpgRepository(
             }
             writeBuffer()
         }
+        // Belge hiç okunamadıysa (XML yerine gelen hata sayfası, yarıda kesilen
+        // indirme) kullanıcıya boş bir rehber göstermek yerine neden söylenir:
+        // ayar ekranındaki son yenileme zamanı "her şey yolunda" görünürdü.
+        if (parseResult.malformed) {
+            Log.w(
+                TAG,
+                "epg document truncated or not xml playlist=$playlistId " +
+                    "readChannels=${parseResult.channels} readPrograms=${parseResult.programs} " +
+                    "error=${parseResult.error}",
+            )
+        }
+        if (parseResult.empty) {
+            return EpgSyncResult(skippedReason = "Rehber içeriği okunamadı (geçersiz XML)")
+        }
+
         Log.i(
             TAG,
             "epg sync done playlist=$playlistId xmlChannels=$seenChannels programs=$seenPrograms " +
