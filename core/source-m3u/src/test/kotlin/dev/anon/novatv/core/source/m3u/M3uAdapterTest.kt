@@ -85,6 +85,25 @@ class M3uAdapterTest {
         assertNull(adapter.catchupUrl(channel, java.time.Instant.EPOCH, 0))
     }
 
+    @Test
+    fun catchupUsesChannelModeAndTemplate() {
+        val channel = Channel(
+            playlistId = 3,
+            remoteId = "http://a/1.ts",
+            name = "A",
+            groupName = "G",
+            hasArchive = true,
+            catchupType = "append",
+            catchupSource = "?start={utc}&dur={duration}",
+        )
+        val at = java.time.Instant.parse("2026-11-07T17:30:00Z")
+
+        assertEquals(
+            "http://a/1.ts?start=${at.epochSecond}&dur=1800",
+            adapter.catchupUrl(channel, at, 30),
+        )
+    }
+
     /**
      * "Test et" düğmesi adresi gerçekten yoklamalı. Eski gövde sabit `Active`
      * döndürüyordu; ölü adreste de "çalışıyor" diyordu.

@@ -125,7 +125,20 @@ class M3uAdapter(
     override fun streamUrl(channel: Channel, format: StreamFormat): String =
         resolve(channel.remoteId)
 
-    override fun catchupUrl(channel: Channel, at: Instant, minutes: Int): String? = null
+    /**
+     * Arşiv adresi listenin bildirdiği kipten üretilir (bkz. [M3uCatchup]).
+     * Kip bilinmiyorsa ya da şablon eksikse `null`.
+     */
+    override fun catchupUrl(channel: Channel, at: Instant, minutes: Int): String? {
+        if (!channel.hasArchive) return null
+        return M3uCatchup.build(
+            streamUrl = resolve(channel.remoteId),
+            type = channel.catchupType,
+            source = channel.catchupSource,
+            start = at,
+            minutes = minutes,
+        )
+    }
 
     /** Göreli akış adreslerini liste adresine göre çözer; mutlak adresler dokunulmadan döner. */
     private fun resolve(url: String): String =

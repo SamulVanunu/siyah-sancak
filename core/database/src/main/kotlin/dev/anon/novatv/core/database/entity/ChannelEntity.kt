@@ -39,6 +39,9 @@ data class ChannelEntity(
     val syncToken: Long,
     val streamUserAgent: String? = null,
     val streamReferer: String? = null,
+    val catchupType: String? = null,
+    val catchupSource: String? = null,
+    val sourceCmd: String? = null,
 )
 
 data class ChannelIdRow(val id: Long, val remoteId: String)

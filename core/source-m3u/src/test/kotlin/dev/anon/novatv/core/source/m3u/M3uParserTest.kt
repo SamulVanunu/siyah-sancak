@@ -26,6 +26,36 @@ class M3uParserTest {
     }
 
     @Test
+    fun catchupAttributesAreKeptAndHeaderIsInherited() {
+        val text = buildString {
+            appendLine("""#EXTM3U catchup="shift" catchup-days="5"""")
+            appendLine("""#EXTINF:-1 tvg-id="a" group-title="G",Miras""")
+            appendLine("http://a/1.ts")
+            appendLine("""#EXTINF:-1 catchup="default" catchup-source="http://arsiv/2?u={utc}" catchup-days="2",Kendi""")
+            appendLine("http://a/2.ts")
+        }
+        val out = mutableListOf<Channel>()
+        M3uParser().parse(1, text.byteInputStream(), out::add)
+
+        assertEquals(true, out[0].hasArchive)
+        assertEquals("shift", out[0].catchupType)
+        assertNull(out[0].catchupSource)
+        assertEquals(5, out[0].archiveDays)
+
+        assertEquals("default", out[1].catchupType)
+        assertEquals("http://arsiv/2?u={utc}", out[1].catchupSource)
+        assertEquals(2, out[1].archiveDays)
+    }
+
+    @Test
+    fun channelsWithoutCatchupStayWithoutArchive() {
+        val out = mutableListOf<Channel>()
+        M3uParser().parse(1, resource("m3u/basic.m3u"), out::add)
+
+        assertEquals(listOf(null, null, null), out.map { it.catchupType })
+    }
+
+    @Test
     fun brokenLinesAreSkippedNotFatal() {
         val out = mutableListOf<Channel>()
         val meta = M3uParser().parse(1, resource("m3u/broken.m3u"), out::add)

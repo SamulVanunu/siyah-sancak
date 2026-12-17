@@ -68,6 +68,9 @@ fun ChannelEntity.toModel(): Channel = Channel(
     isAdult = isAdult,
     streamUserAgent = streamUserAgent,
     streamReferer = streamReferer,
+    catchupType = catchupType,
+    catchupSource = catchupSource,
+    sourceCmd = sourceCmd,
 )
 
 fun Channel.toEntity(syncToken: Long): ChannelEntity = ChannelEntity(
@@ -87,6 +90,9 @@ fun Channel.toEntity(syncToken: Long): ChannelEntity = ChannelEntity(
     syncToken = syncToken,
     streamUserAgent = streamUserAgent,
     streamReferer = streamReferer,
+    catchupType = catchupType,
+    catchupSource = catchupSource,
+    sourceCmd = sourceCmd,
 )
 
 fun EpgProgramEntity.toModel(): EpgProgram = EpgProgram(
