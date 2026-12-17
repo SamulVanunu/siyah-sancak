@@ -55,6 +55,7 @@ class StalkerClientTest {
         assertEquals("101", channels[0].remoteId)
         assertEquals("http://logo/trt1.png", channels[0].logoUrl)
         assertEquals("Spor", channels[1].groupName)
+        assertEquals("ffrt http://x/101", channels[0].sourceCmd)
 
         val genresRequest = server.takeRequest()
         val channelsRequest = server.takeRequest()
@@ -104,6 +105,40 @@ class StalkerClientTest {
             "http://panel/c/play/live.php?mac=AA:BB:CC:DD:EE:FF&stream=101&extension=ts",
             url.liveUrl("101", "ts"),
         )
+    }
+
+    @Test
+    fun createLinkSendsCmdAndStripsPlayerPrefix() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody("""{"js":{"id":"101","cmd":"ffmpeg http://real/101.ts?play_token=abc"}}"""),
+        )
+
+        val url = client.createLink("tok-123", "ffrt http://localhost/ch/101_")
+
+        assertEquals("http://real/101.ts?play_token=abc", url)
+        val request = server.takeRequest()
+        assertTrue(request.path!!, request.path!!.contains("type=itv&action=create_link&cmd=ffrt+http%3A%2F%2Flocalhost%2Fch%2F101_"))
+        assertEquals("Bearer tok-123", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun createLinkRejectsLocalhostAnswer() {
+        server.enqueue(MockResponse().setBody("""{"js":{"cmd":"ffmpeg http://localhost/ch/101_"}}"""))
+
+        val failure = runCatching { runBlocking { client.createLink("tok-123", "ffmpeg http://localhost/ch/101_") } }
+            .exceptionOrNull()
+
+        assertTrue(failure is dev.anon.novatv.core.network.SourceProtocolException)
+    }
+
+    @Test
+    fun playableUrlReadsCommandForms() {
+        assertEquals("http://h/1", StalkerClient.playableUrl("ffmpeg http://h/1"))
+        assertEquals("http://h/1", StalkerClient.playableUrl("ffrt  http://h/1 "))
+        assertEquals("https://h/1.m3u8", StalkerClient.playableUrl("https://h/1.m3u8"))
+        assertEquals(null, StalkerClient.playableUrl("ffrt http://localhost/ch/1_"))
+        assertEquals(null, StalkerClient.playableUrl("ffmpeg"))
+        assertEquals(null, StalkerClient.playableUrl(null))
     }
 
     private fun enqueue(resource: String) {

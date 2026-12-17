@@ -11,6 +11,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.net.URI
+import java.net.URLEncoder
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -60,6 +62,7 @@ class StalkerClient(
                 tvgId = item.string("xmltv_id"),
                 hasArchive = item.string("tv_archive").toFlag(),
                 archiveDays = item.string("tv_archive_duration")?.toIntOrNull() ?: 0,
+                sourceCmd = item.string("cmd")?.takeIf { it.isNotBlank() },
             )
             if (channels.size % PROGRESS_STEP == 0) onProgress(channels.size)
         }
@@ -92,6 +95,19 @@ class StalkerClient(
 
     fun liveUrl(streamId: String, ext: String): String =
         "$base/play/live.php?mac=$mac&stream=$streamId&extension=$ext"
+
+    /**
+     * Kanalın `cmd`'sinden oynatılabilir adres ister (`itv/create_link`).
+     * Portallar çoğunlukla `ffmpeg http://…?play_token=…` döndürür; oynatıcı
+     * öneki atılır. Yanıt adres taşımıyorsa ya da hâlâ `localhost`'u
+     * gösteriyorsa [SourceProtocolException].
+     */
+    suspend fun createLink(token: String, cmd: String): String {
+        val params = "type=itv&action=create_link&cmd=${URLEncoder.encode(cmd, "UTF-8")}" +
+            "&series=&forced_storage=undefined&disable_ad=0&download=0"
+        val raw = request(token, params).js().string("cmd")
+        return playableUrl(raw) ?: throw SourceProtocolException("Portal oynatma bağlantısı vermedi")
+    }
 
     private suspend fun genres(token: String): Map<String, String> =
         request(token, "type=itv&action=get_genres").js().array()
@@ -139,8 +155,22 @@ class StalkerClient(
             .toEpochMilli()
     }.getOrNull()
 
-    private companion object {
-        const val DEFAULT_GROUP = "Diğer"
-        const val PROGRESS_STEP = 500
+    companion object {
+        private const val DEFAULT_GROUP = "Diğer"
+        private const val PROGRESS_STEP = 500
+
+        /**
+         * `ffmpeg http://h/1`, `ffrt http://h/1` ya da `auto http://h/1` gibi
+         * komutlardan adresi çıkarır. Adres yoksa ya da `localhost`'u
+         * gösteriyorsa (portalın iç şablonu, `create_link` ister) `null`.
+         */
+        fun playableUrl(cmd: String?): String? {
+            val text = cmd?.trim().orEmpty()
+            if (text.isEmpty()) return null
+            val url = text.split(Regex("\\s+")).firstOrNull { "://" in it } ?: return null
+            val host = runCatching { URI(url).host }.getOrNull()?.lowercase() ?: return null
+            if (host == "localhost" || host == "127.0.0.1") return null
+            return url
+        }
     }
 }

@@ -11,9 +11,11 @@ import dev.anon.novatv.core.model.StreamFormat
 import dev.anon.novatv.core.network.NovaHttp
 import dev.anon.novatv.core.network.SourceAuthException
 import dev.anon.novatv.core.network.SourceHttp
+import dev.anon.novatv.core.network.SourceProtocolException
 import dev.anon.novatv.core.source.EpgSource
 import dev.anon.novatv.core.source.SourceAdapter
 import dev.anon.novatv.core.source.SourceAdapterFactory
+import java.io.IOException
 import java.time.Instant
 
 class StalkerAdapter(
@@ -41,10 +43,10 @@ class StalkerAdapter(
     }
 
     override suspend fun live(onProgress: (Int) -> Unit): List<Channel> =
-        client.live(tokenOrHandshake(), onProgress).map { it.copy(playlistId = playlist.id) }
+        withToken { client.live(it, onProgress) }.map { it.copy(playlistId = playlist.id) }
 
     override suspend fun vod(): List<Movie> =
-        client.vod(tokenOrHandshake()).map { it.copy(playlistId = playlist.id) }
+        withToken { client.vod(it) }.map { it.copy(playlistId = playlist.id) }
 
     override suspend fun series(): List<Series> = emptyList()
 
@@ -55,8 +57,53 @@ class StalkerAdapter(
 
     override fun catchupUrl(channel: Channel, at: Instant, minutes: Int): String? = null
 
-    private suspend fun tokenOrHandshake(): String =
-        token ?: client.handshake().also { token = it }
+    /**
+     * Oynatma adresi portaldan alınır: `cmd` → `create_link` → `play_token`'lı
+     * adres. Portal yanıt vermezse önce `cmd` içindeki doğrudan adres, o da
+     * yoksa eski `play/live.php` adresi denenir (önceki davranış).
+     */
+    override suspend fun resolveStreamUrl(channel: Channel, format: StreamFormat): String {
+        val cmd = channel.sourceCmd?.takeIf { it.isNotBlank() }
+            ?: "ffmpeg http://localhost/ch/${channel.remoteId}_"
+        try {
+            return withToken { client.createLink(it, cmd) }
+        } catch (e: IOException) {
+            // Aşağıdaki yedeklere düş.
+        }
+        return StalkerClient.playableUrl(cmd) ?: streamUrl(channel, format)
+    }
+
+    private suspend fun tokenOrHandshake(): String = token ?: freshToken()
+
+    /**
+     * Yeni token. Çoğu portal token'ı `get_profile` çağrılana dek etkinleştirmez;
+     * profil hatası el sıkışmayı bozmaz.
+     */
+    private suspend fun freshToken(): String {
+        val fresh = client.handshake()
+        try {
+            client.profile(fresh)
+        } catch (e: IOException) {
+            // Profil vermeyen portallar da var; token yine denenir.
+        }
+        token = fresh
+        return fresh
+    }
+
+    /**
+     * Süresi dolan token portala göre 401/403 ya da düz metin
+     * ("Authorization failed.") döner. İkisinde de bir kez yeniden el sıkışılır.
+     */
+    private suspend fun <T> withToken(block: suspend (String) -> T): T {
+        val current = tokenOrHandshake()
+        return try {
+            block(current)
+        } catch (e: SourceAuthException) {
+            block(freshToken())
+        } catch (e: SourceProtocolException) {
+            block(freshToken())
+        }
+    }
 
     private fun extensionFor(format: StreamFormat): String = when (format) {
         StreamFormat.HLS -> "m3u8"
