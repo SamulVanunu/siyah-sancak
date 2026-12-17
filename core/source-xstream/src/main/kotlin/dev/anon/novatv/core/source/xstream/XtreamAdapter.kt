@@ -66,6 +66,17 @@ class XtreamAdapter(
     override fun catchupUrl(channel: Channel, at: Instant, minutes: Int): String? =
         if (channel.hasArchive) client.catchupUrl(channel.remoteId, at, minutes) else null
 
+    /**
+     * Oynatma anında panelin saat dilimini sorar: başlangıç saati panelin yerel
+     * saatinde yazılmazsa arşiv yanlış yerden açılır. Sorgu başarısızsa
+     * önceki davranışa (İstanbul) düşer; arşiv yine de denenir.
+     */
+    override suspend fun resolveCatchupUrl(channel: Channel, at: Instant, minutes: Int): String? {
+        if (!channel.hasArchive) return null
+        val zone = runCatching { client.serverZone() }.getOrNull() ?: XtreamClient.DEFAULT_CATCHUP_ZONE
+        return client.catchupUrl(channel.remoteId, at, minutes, zone)
+    }
+
     private fun extensionFor(format: StreamFormat): String = when (format) {
         StreamFormat.HLS -> "m3u8"
         StreamFormat.TS -> "ts"

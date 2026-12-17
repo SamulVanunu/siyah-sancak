@@ -188,6 +188,74 @@ class XtreamClientTest {
         assertTrue(adapter.streamUrl(channel, StreamFormat.TS).endsWith("/live/demo/demo/10.ts"))
     }
 
+    @Test
+    fun catchupUsesPanelTimezone() = runBlocking {
+        // 17:30Z Londra'da kasımda 17:30'dur (İstanbul'da 20:30 olurdu).
+        server.enqueue(MockResponse().setBody(authWithTimezone("Europe/London")))
+
+        val url = archiveAdapter().resolveCatchupUrl(archiveChannel(), Instant.parse("2026-11-07T17:30:00Z"), 60)
+
+        assertTrue(url!!, url.endsWith("/timeshift/demo/demo/60/2026-11-07:17-30/10.ts"))
+        assertTrue(server.takeRequest().path!!.startsWith("/player_api.php?username=demo"))
+    }
+
+    @Test
+    fun catchupFallsBackToIstanbulWhenTimezoneUnknown() = runBlocking {
+        server.enqueue(MockResponse().setBody(authWithTimezone("Türkiye saati")))
+
+        val url = archiveAdapter().resolveCatchupUrl(archiveChannel(), Instant.parse("2026-11-07T17:30:00Z"), 60)
+
+        assertTrue(url!!, url.endsWith("/2026-11-07:20-30/10.ts"))
+    }
+
+    @Test
+    fun catchupFallsBackWhenPanelUnreachable() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(500))
+
+        val url = archiveAdapter().resolveCatchupUrl(archiveChannel(), Instant.parse("2026-11-07T17:30:00Z"), 60)
+
+        assertTrue(url!!, url.endsWith("/2026-11-07:20-30/10.ts"))
+    }
+
+    @Test
+    fun catchupIsNullWithoutArchiveAndAsksNothing() = runBlocking {
+        val url = archiveAdapter().resolveCatchupUrl(
+            archiveChannel().copy(hasArchive = false),
+            Instant.parse("2026-11-07T17:30:00Z"),
+            60,
+        )
+
+        assertEquals(null, url)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun parseZoneAcceptsRegionsAndOffsets() {
+        assertEquals(java.time.ZoneId.of("Europe/London"), XtreamClient.parseZone(" Europe/London ".trim()))
+        assertEquals(java.time.ZoneOffset.ofHours(3), XtreamClient.parseZone("+03:00"))
+        assertEquals(null, XtreamClient.parseZone(""))
+        assertEquals(null, XtreamClient.parseZone("Türkiye saati"))
+    }
+
+    private fun archiveAdapter() = XtreamAdapter(
+        playlist = dev.anon.novatv.core.model.Playlist(
+            id = 4,
+            type = dev.anon.novatv.core.model.PlaylistType.XTREAM,
+            name = "X",
+            baseUrl = server.url("/").toString().trimEnd('/'),
+        ),
+        credentials = dev.anon.novatv.core.model.Credentials("demo", "demo"),
+        http = SourceHttp(NovaHttp.client()),
+    )
+
+    private fun archiveChannel() = dev.anon.novatv.core.model.Channel(
+        playlistId = 4, remoteId = "10", name = "TRT 1", groupName = "Ulusal", hasArchive = true, archiveDays = 3,
+    )
+
+    private fun authWithTimezone(zone: String): String =
+        javaClass.classLoader!!.getResource("xtream/auth_ok.json")!!.readText()
+            .replace("\"Europe/Istanbul\"", "\"$zone\"")
+
     private fun enqueue(resource: String) {
         val body = javaClass.classLoader!!.getResource("xtream/$resource")!!.readText()
         server.enqueue(MockResponse().setBody(body))

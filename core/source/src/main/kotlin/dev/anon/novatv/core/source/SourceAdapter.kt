@@ -40,6 +40,20 @@ interface SourceAdapter {
     fun streamUrl(channel: Channel, format: StreamFormat): String
     fun catchupUrl(channel: Channel, at: Instant, minutes: Int): String?
 
+    /**
+     * Oynatma anında kullanılan akış adresi. Varsayılan [streamUrl]'dir;
+     * adresi ağdan alması gereken kaynaklar (Stalker `create_link`) bunu ezer.
+     */
+    suspend fun resolveStreamUrl(channel: Channel, format: StreamFormat): String =
+        streamUrl(channel, format)
+
+    /**
+     * Oynatma anında arşiv adresi. Varsayılan [catchupUrl]'dir; sunucudan bilgi
+     * gereken kaynaklar (Xtream saat dilimi) bunu ezer.
+     */
+    suspend fun resolveCatchupUrl(channel: Channel, at: Instant, minutes: Int): String? =
+        catchupUrl(channel, at, minutes)
+
     /** Film/bölüm akışı; kaynak VOD sunmuyorsa `null`. */
     fun movieUrl(movie: Movie): String? = null
     fun episodeUrl(episode: Episode): String? = null

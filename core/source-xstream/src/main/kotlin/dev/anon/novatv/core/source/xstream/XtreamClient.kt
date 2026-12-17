@@ -146,9 +146,22 @@ class XtreamClient(
     fun seriesUrl(episodeId: String, ext: String): String =
         "$baseUrl/series/$username/$password/$episodeId.$ext"
 
-    fun catchupUrl(streamId: String, at: Instant, minutes: Int): String {
-        val start = CATCHUP_TIME_FORMAT.format(at.atZone(CATCHUP_ZONE))
+    /**
+     * Arşiv adresi. Panel başlangıç saatini kendi yerel saatinde bekler; bu yüzden
+     * [zone] panelin `server_info.timezone` değeridir (bkz. [serverZone]).
+     */
+    fun catchupUrl(streamId: String, at: Instant, minutes: Int, zone: ZoneId = DEFAULT_CATCHUP_ZONE): String {
+        val start = CATCHUP_TIME_FORMAT.format(at.atZone(zone))
         return "$baseUrl/timeshift/$username/$password/$minutes/$start/$streamId.ts"
+    }
+
+    /**
+     * Panelin bildirdiği saat dilimi. Alan yoksa ya da tanınmayan bir değerse
+     * (`"Türkiye"` gibi serbest metin) `null` döner; çağıran varsayılana düşer.
+     */
+    suspend fun serverZone(): ZoneId? {
+        val raw = decode<AuthResponseDto>(apiUrl()).serverInfo?.timezone?.trim()
+        return parseZone(raw)
     }
 
     private fun apiUrl(action: String? = null, extra: Pair<String, String>? = null): String = buildString {
@@ -182,13 +195,20 @@ class XtreamClient(
     private fun String?.splitGenres(): List<String> =
         this?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 
-    private companion object {
-        const val DEFAULT_GROUP = "Genel"
-        const val PROGRESS_STEP = 500
-        val CATCHUP_ZONE: ZoneId = ZoneId.of("Europe/Istanbul")
-        val CATCHUP_TIME_FORMAT: DateTimeFormatter =
+    companion object {
+        private const val DEFAULT_GROUP = "Genel"
+        private const val PROGRESS_STEP = 500
+        /** Panel saat dilimi bildirmediğinde kullanılan, önceki sürümlerin sabiti. */
+        val DEFAULT_CATCHUP_ZONE: ZoneId = ZoneId.of("Europe/Istanbul")
+        private val CATCHUP_TIME_FORMAT: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyy-MM-dd:HH-mm", Locale.ROOT)
 
-        fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+        private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
+
+        /** `Europe/London`, `UTC`, `+03:00` gibi değerleri okur; tanınmayanı `null` yapar. */
+        internal fun parseZone(raw: String?): ZoneId? {
+            if (raw.isNullOrBlank()) return null
+            return runCatching { ZoneId.of(raw) }.getOrNull()
+        }
     }
 }
