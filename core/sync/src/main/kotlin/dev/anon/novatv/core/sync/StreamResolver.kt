@@ -22,19 +22,19 @@ class StreamResolver(
 
     suspend fun resolve(channel: Channel, format: StreamFormat = channel.format): ResolvedStream {
         val (playlist, creds) = loadActive(channel.playlistId)
-        val url = registry.adapterFor(playlist, creds).streamUrl(channel, format)
+        val url = registry.adapterFor(playlist, creds).resolveStreamUrl(channel, format)
         return ResolvedStream(url = url, headers = headersFor(channel, playlist))
     }
 
     suspend fun resolveCatchup(channel: Channel, at: Instant, minutes: Int): String? {
         val (playlist, creds) = loadActive(channel.playlistId)
-        return registry.adapterFor(playlist, creds).catchupUrl(channel, at, minutes)
+        return registry.adapterFor(playlist, creds).resolveCatchupUrl(channel, at, minutes)
     }
 
     /** Arşiv (catch-up) akışı; URL ve başlıklar normal oynatmayla aynı kurallarla üretilir. */
     suspend fun resolveCatchupStream(channel: Channel, at: Instant, minutes: Int): ResolvedStream? {
         val (playlist, creds) = loadActive(channel.playlistId)
-        val url = registry.adapterFor(playlist, creds).catchupUrl(channel, at, minutes) ?: return null
+        val url = registry.adapterFor(playlist, creds).resolveCatchupUrl(channel, at, minutes) ?: return null
         return ResolvedStream(url = url, headers = headersFor(channel, playlist))
     }
 
