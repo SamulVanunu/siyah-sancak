@@ -45,3 +45,20 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE profile ADD COLUMN bio TEXT")
     }
 }
+
+/**
+ * v4 → v5: kaynağa özgü oynatma bilgisi.
+ *
+ * - `channel.catchupType`, `channel.catchupSource`: M3U arşiv kipi ve şablonu
+ * - `channel.sourceCmd`: Stalker `cmd` (oynatma adresi `create_link` ile alınır)
+ *
+ * Hepsi nullable. Eski kayıtlar ilk senkrona kadar boş kalır; M3U arşivi
+ * o arada adresten türetilebilen kiplerle, Stalker eski adresle çalışır.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE channel ADD COLUMN catchupType TEXT")
+        db.execSQL("ALTER TABLE channel ADD COLUMN catchupSource TEXT")
+        db.execSQL("ALTER TABLE channel ADD COLUMN sourceCmd TEXT")
+    }
+}

@@ -30,6 +30,8 @@ class M3uParser {
         val referrers = LinkedHashMap<String, String>()
 
         var pending: PendingEntry? = null
+        /** `#EXTM3U catchup="…" catchup-source="…"`: her kanala varsayılan olur. */
+        var headerCatchup: Map<String, String> = emptyMap()
 
         input.bufferedReader(Charsets.UTF_8).useLines { lines ->
             for (raw in lines) {
@@ -44,13 +46,14 @@ class M3uParser {
 
                 when {
                     line.startsWith(HEADER, ignoreCase = true) -> {
-                        tvgUrl = parseAttributes(line.substring(HEADER.length))["x-tvg-url"]
-                            ?: parseAttributes(line.substring(HEADER.length))["url-tvg"]
+                        val headerAttrs = parseAttributes(line.substring(HEADER.length))
+                        tvgUrl = headerAttrs["x-tvg-url"] ?: headerAttrs["url-tvg"]
+                        headerCatchup = headerAttrs.filterKeys { it in CATCHUP_KEYS }
                     }
 
                     line.startsWith(EXTINF, ignoreCase = true) -> {
                         if (pending != null) skipped++
-                        pending = parseExtinf(line)
+                        pending = parseExtinf(line, headerCatchup)
                     }
 
                     line.startsWith(EXTGRP, ignoreCase = true) -> {
@@ -97,7 +100,7 @@ class M3uParser {
         )
     }
 
-    private fun parseExtinf(line: String): PendingEntry {
+    private fun parseExtinf(line: String, defaults: Map<String, String>): PendingEntry {
         val body = line.substring(EXTINF.length)
         val durationEnd = body.indexOfFirst { it == ' ' || it == '\t' || it == ',' }
             .let { if (it < 0) body.length else it }
@@ -109,8 +112,10 @@ class M3uParser {
         val attributesPart = if (commaIndex >= 0) rest.substring(0, commaIndex) else rest
         val name = if (commaIndex >= 0) rest.substring(commaIndex + 1).trim() else ""
 
-        val attrs = parseAttributes(attributesPart)
-        val archive = attrs["catchup"]?.isNotBlank() == true || attrs["timeshift"]?.isNotBlank() == true
+        val attrs = defaults + parseAttributes(attributesPart)
+        val archive = attrs["catchup"]?.isNotBlank() == true ||
+            attrs["catchup-type"]?.isNotBlank() == true ||
+            attrs["timeshift"]?.isNotBlank() == true
         return PendingEntry(
             valid = validDuration && name.isNotBlank(),
             name = name,
@@ -194,6 +199,8 @@ class M3uParser {
             format = formatOf(url),
             streamUserAgent = userAgent,
             streamReferer = referrer,
+            catchupType = attrs["catchup"] ?: attrs["catchup-type"],
+            catchupSource = attrs["catchup-source"],
         )
 
         private fun formatOf(url: String): StreamFormat {
@@ -212,6 +219,7 @@ class M3uParser {
         const val EXTGRP = "#EXTGRP:"
         const val EXTVLCOPT = "#EXTVLCOPT:"
         const val DEFAULT_GROUP = "Genel"
+        val CATCHUP_KEYS = setOf("catchup", "catchup-type", "catchup-source", "catchup-days")
 
         val ATTRIBUTE = Regex("""([A-Za-z0-9_-]+)\s*=\s*(?:"([^"]*)"|([^\s,]*))""")
     }

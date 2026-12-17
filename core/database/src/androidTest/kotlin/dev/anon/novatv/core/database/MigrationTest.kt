@@ -15,7 +15,8 @@ import org.junit.runner.RunWith
  * Şema yükseltmeleri: v1 → v2 dört nullable kolon ekler, v2 → v3 +18 işareti
  * için `channel.isAdult` ekler, v3 → v4 kadroya mühür ve öz geçmiş sütunu
  * ekler. Her basamakta mevcut kayıtlar (PIN dahil) korunur; eski kurulumlar
- * birden fazla göçten sırayla geçer.
+ * birden fazla göçten sırayla geçer. v4 → v5 kanala kaynağa özgü oynatma
+ * bilgisi (M3U arşiv kipi/şablonu, Stalker `cmd`) ekler.
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -181,6 +182,44 @@ class MigrationTest {
             assertEquals("Katip", cursor.getString(0))
             assertTrue(cursor.isNull(1))
             assertTrue(cursor.isNull(2))
+        }
+    }
+
+    @Test
+    fun migrate4To5AddsSourcePlaybackColumnsKeepingChannels() {
+        helper.createDatabase(TEST_DB, 4).apply {
+            execSQL(
+                """
+                INSERT INTO playlist
+                    (id, type, name, baseUrl, username, epgUrl, userAgent, referer,
+                     isActive, sortOrder, lastSyncAt, syncState, syncIntervalHours, lastError)
+                VALUES (1, 'M3U', 'Liste', 'http://example.test/list.m3u', NULL, NULL, NULL, NULL,
+                        1, 0, NULL, 'OK', 24, NULL)
+                """.trimIndent(),
+            )
+            execSQL(
+                """
+                INSERT INTO channel
+                    (playlistId, remoteId, number, name, nameNormalized, groupName,
+                     logoUrl, tvgId, hasArchive, archiveDays, streamFormat, isAdult, syncToken,
+                     streamUserAgent, streamReferer)
+                VALUES (1, 'http://example.test/1.ts', NULL, 'TRT 1', 'trt 1', 'Ulusal',
+                        NULL, NULL, 1, 3, 'TS', 0, 1, NULL, NULL)
+                """.trimIndent(),
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, MIGRATION_4_5)
+
+        // Eski kanal yerinde; yeni sütunlar ilk senkrona kadar boş.
+        db.query("SELECT name, hasArchive, catchupType, catchupSource, sourceCmd FROM channel").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("TRT 1", cursor.getString(0))
+            assertEquals(1, cursor.getInt(1))
+            assertTrue(cursor.isNull(2))
+            assertTrue(cursor.isNull(3))
+            assertTrue(cursor.isNull(4))
         }
     }
 
