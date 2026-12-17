@@ -44,7 +44,11 @@ jobs:
       - name: Room şeması güncel mi
         run: |
           if [ -n "$(git status --porcelain --untracked-files=all core/database/schemas)" ]; then
-            git status --porcelain core/database/schemas
+            git status --porcelain --untracked-files=all core/database/schemas
+            git diff core/database/schemas
+            git ls-files --others --exclude-standard core/database/schemas | while read -r f; do
+              echo "::group::$f"; cat "$f"; echo "::endgroup::"
+            done
             echo "::error::core/database/schemas altında commit edilmemiş şema var (artefakta bak)."
             exit 1
           fi
