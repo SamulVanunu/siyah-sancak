@@ -8,7 +8,9 @@ import dev.anon.novatv.core.settings.PreferenceStore
 import dev.anon.novatv.core.sync.ChannelFilter
 import dev.anon.novatv.core.sync.ChannelRepository
 import dev.anon.novatv.core.sync.GroupItem
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -41,8 +43,12 @@ class LiveViewModelTest {
     @Before
     fun setUp() {
         val directory = Files.createTempDirectory("novatv-live-prefs").toFile()
+        // DataStore varsayılan olarak Dispatchers.IO'da yazar; runTest ise sanal
+        // zamanda bekler. CI'de ikisi yarışıp testi zaman aşımına düşürüyordu
+        // (gridFlagIsPersistedAcrossViewModels). Depo test zamanlayıcısında koşar.
         preferences = PreferenceStore(
             PreferenceDataStoreFactory.create(
+                scope = CoroutineScope(mainRule.dispatcher + SupervisorJob()),
                 produceFile = { File(directory, "live.preferences_pb") },
             ),
         )
