@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Birim testleri + derleme
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # gradle.properties geliştiricinin yerel JDK yolunu sabitliyor; CI'de
+      # setup-java'nın kurduğu JDK kullanılsın.
+      - name: Yerel JDK yolunu kaldır
+        run: sed -i '/^org.gradle.java.home=/d' gradle.properties
+
+      - name: Birim testleri
+        run: ./gradlew --stacktrace test
+
+      - name: Lint (mobil, sürüm)
+        run: ./gradlew :mobile:lintVitalRelease
+
+      - name: Debug APK'lar
+        run: ./gradlew :mobile:assembleDebug :app:assembleDebug
+
+      # Room şeması derlemede yeniden üretilir. Depodakiyle uyuşmuyorsa
+      # yeni sürümün JSON'u commit edilmemiştir; MigrationTest onu ister.
+      - name: Room şeması güncel mi
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all core/database/schemas)" ]; then
+            git status --porcelain --untracked-files=all core/database/schemas
+            git diff core/database/schemas
+            git ls-files --others --exclude-standard core/database/schemas | while read -r f; do
+              echo "::group::$f"; cat "$f"; echo "::endgroup::"
+            done
+            echo "::error::core/database/schemas altında commit edilmemiş şema var (artefakta bak)."
+            exit 1
+          fi
+
+      - name: Şema artefaktı
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: core/database/schemas
+          if-no-files-found: ignore
+
+      - name: Test raporları
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
+          if-no-files-found: ignore
