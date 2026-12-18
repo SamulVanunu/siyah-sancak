@@ -29,7 +29,6 @@ include(
     ":core:sync",
     ":core:epg",
     ":core:player",
-    ":core:recording",
     ":core:update",
     ":feature:playlists",
     ":feature:live",
@@ -37,6 +36,4 @@ include(
     ":feature:epg",
     ":feature:library",
     ":feature:settings",
-    ":feature:multiwall",
-    ":feature:recordings",
 )

@@ -1,5 +1,7 @@
 package dev.anon.novatv.feature.epg
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,11 +25,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +99,6 @@ fun EpgScreen(
     onWatchChannel: (Channel) -> Unit,
     onWatchCatchup: (Channel, EpgProgram) -> Unit,
     onToggleReminder: (Channel, EpgProgram) -> Unit,
-    onToggleRecording: (Channel, EpgProgram) -> Unit = { _, _ -> },
     window: NovaWindow = NovaWindow.Expanded,
     modifier: Modifier = Modifier,
 ) {
@@ -114,7 +113,6 @@ fun EpgScreen(
             onWatchChannel = onWatchChannel,
             onWatchCatchup = onWatchCatchup,
             onToggleReminder = onToggleReminder,
-            onToggleRecording = onToggleRecording,
             modifier = modifier,
         )
         return
@@ -254,7 +252,6 @@ fun EpgScreen(
             program = program,
             now = state.now,
             reminded = reminderId(channel.id, program.startAt) in state.reminderIds,
-            recorded = recordingId(channel.id, program.startAt) in state.recordedIds,
             onWatch = {
                 selected = null
                 onWatchChannel(channel)
@@ -264,7 +261,6 @@ fun EpgScreen(
                 onWatchCatchup(channel, program)
             },
             onReminder = { onToggleReminder(channel, program) },
-            onRecord = { onToggleRecording(channel, program) },
             onDismiss = { selected = null },
         )
     }
@@ -567,11 +563,9 @@ private fun ProgramDialog(
     program: EpgProgram,
     now: Long,
     reminded: Boolean,
-    recorded: Boolean,
     onWatch: () -> Unit,
     onCatchup: () -> Unit,
     onReminder: () -> Unit,
-    onRecord: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val live = program.startAt <= now && program.endAt > now
@@ -633,14 +627,6 @@ private fun ProgramDialog(
                         onClick = onReminder,
                         selected = reminded,
                         testTag = "epg-reminder",
-                    )
-                }
-                if (!catchup) {
-                    NovaPill(
-                        label = if (recorded) "Kaydı iptal" else "Kaydet",
-                        onClick = onRecord,
-                        selected = recorded,
-                        testTag = "epg-record",
                     )
                 }
             }

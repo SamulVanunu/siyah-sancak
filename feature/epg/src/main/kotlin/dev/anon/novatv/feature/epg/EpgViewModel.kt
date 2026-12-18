@@ -6,10 +6,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.model.EpgProgram
-import dev.anon.novatv.core.recording.RecordingPlan
-import dev.anon.novatv.core.recording.RecordingScheduler
-import dev.anon.novatv.core.recording.RecordingStore
-import dev.anon.novatv.core.recording.ScheduleResult
 import dev.anon.novatv.core.settings.PreferenceStore
 import dev.anon.novatv.core.sync.EpgRepository
 import dev.anon.novatv.core.sync.GuideRow
@@ -37,7 +33,6 @@ data class EpgUiState(
     val syncing: Boolean = false,
     val message: String? = null,
     val reminderIds: Set<String> = emptySet(),
-    val recordedIds: Set<String> = emptySet(),
 ) {
     val dayLabel: String get() = epgDayLabel(dayOffset)
 }
@@ -61,9 +56,6 @@ internal fun epgDayLabel(offset: Int, zone: ZoneId = ZoneId.systemDefault()): St
     }
 }
 
-/** Kayıt kimliği; kanal + program başlangıcı tekil anahtardır. */
-internal fun recordingId(channelId: Long, startAt: Long): String = "rec-$channelId@$startAt"
-
 /** Hatırlatıcı kimliği; kanal + başlangıç tekil anahtardır. */
 internal fun reminderId(channelId: Long, startAt: Long): String = "$channelId@$startAt"
 
@@ -71,8 +63,6 @@ class EpgViewModel(
     private val repository: EpgRepository,
     private val preferences: PreferenceStore,
     private val reminders: ReminderScheduler? = null,
-    private val recordingStore: RecordingStore? = null,
-    private val recordingScheduler: RecordingScheduler? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -84,12 +74,7 @@ class EpgViewModel(
     private var syncedOnce = false
 
     init {
-        _state.update {
-            it.copy(
-                reminderIds = reminders?.ids() ?: emptySet(),
-                recordedIds = activeRecordingIds(),
-            )
-        }
+        _state.update { it.copy(reminderIds = reminders?.ids() ?: emptySet()) }
 
         viewModelScope.launch {
             preferences.appearance.collect { appearance ->
@@ -178,52 +163,6 @@ class EpgViewModel(
     fun isReminded(channel: Channel, program: EpgProgram): Boolean =
         reminderId(channel.id, program.startAt) in _state.value.reminderIds
 
-    /** Programı kaydet / planı iptal et. Aynı anda tek kayıt kuralı burada. */
-    fun toggleRecording(channel: Channel, program: EpgProgram) {
-        val scheduler = recordingScheduler ?: return
-        if (recordingStore == null) return
-        val id = recordingId(channel.id, program.startAt)
-        if (id in _state.value.recordedIds) {
-            scheduler.cancel(id)
-            _state.update { it.copy(recordedIds = activeRecordingIds(), message = "Kayıt iptal edildi") }
-            return
-        }
-        val now = clock()
-        if (program.endAt <= now) {
-            _state.update { it.copy(message = "Geçmiş program kaydedilemez") }
-            return
-        }
-        val plan = RecordingPlan(
-            id = id,
-            channelId = channel.id,
-            channelName = channel.name,
-            title = program.title,
-            startAt = program.startAt.coerceAtLeast(now),
-            endAt = program.endAt,
-            createdAt = now,
-        )
-        when (val result = scheduler.schedule(plan)) {
-            is ScheduleResult.Scheduled -> _state.update {
-                it.copy(
-                    recordedIds = activeRecordingIds(),
-                    message = "Kayıt planlandı · ${channel.name}",
-                )
-            }
-
-            is ScheduleResult.Rejected -> _state.update { it.copy(message = result.reason) }
-        }
-    }
-
-    fun isRecording(channel: Channel, program: EpgProgram): Boolean =
-        recordingId(channel.id, program.startAt) in _state.value.recordedIds
-
-    private fun activeRecordingIds(): Set<String> =
-        recordingStore?.entries()
-            ?.filter { it.isActive }
-            ?.map { it.id }
-            ?.toSet()
-            ?: emptySet()
-
     private fun loadGuide(offset: Int) {
         guideJob?.cancel()
         guideJob = viewModelScope.launch {
@@ -253,16 +192,12 @@ class EpgViewModel(
             repository: EpgRepository,
             preferences: PreferenceStore,
             reminders: ReminderScheduler?,
-            recordingStore: RecordingStore? = null,
-            recordingScheduler: RecordingScheduler? = null,
         ) = viewModelFactory {
             initializer {
                 EpgViewModel(
                     repository = repository,
                     preferences = preferences,
                     reminders = reminders,
-                    recordingStore = recordingStore,
-                    recordingScheduler = recordingScheduler,
                 )
             }
         }

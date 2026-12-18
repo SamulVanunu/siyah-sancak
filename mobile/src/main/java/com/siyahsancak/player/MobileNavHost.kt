@@ -1,23 +1,15 @@
 package com.siyahsancak.player
 
-import android.app.Activity
-import android.app.Application
-import android.content.Context
-import android.content.ContextWrapper
-import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -27,18 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,13 +41,11 @@ import androidx.navigation.navArgument
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import dev.anon.novatv.app.common.BackupManager
 import dev.anon.novatv.app.common.NovaGraph
 import dev.anon.novatv.app.common.ParentalGuardDialog
 import dev.anon.novatv.app.common.ParentalGuardState
 import dev.anon.novatv.app.common.PlayerRouteContent
 import dev.anon.novatv.app.common.Routes
-import dev.anon.novatv.app.common.hasDocumentPicker
 import dev.anon.novatv.app.common.rememberParentalGuard
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.model.ItemType
@@ -79,9 +64,6 @@ import dev.anon.novatv.feature.library.SeriesDetailScreen
 import dev.anon.novatv.feature.library.SeriesDetailViewModel
 import dev.anon.novatv.feature.live.LiveScreen
 import dev.anon.novatv.feature.live.LiveViewModel
-import dev.anon.novatv.feature.multiwall.MultiWallRoutes
-import dev.anon.novatv.feature.multiwall.MultiWallScreen
-import dev.anon.novatv.feature.multiwall.MultiWallViewModel
 import dev.anon.novatv.feature.player.ChannelStreamResolver
 import dev.anon.novatv.feature.player.PlayerRoutes
 import dev.anon.novatv.feature.player.PlayerViewModel
@@ -92,10 +74,6 @@ import dev.anon.novatv.feature.playlists.PlaylistFormViewModel
 import dev.anon.novatv.feature.playlists.PlaylistsRoutes
 import dev.anon.novatv.feature.playlists.PlaylistsScreen
 import dev.anon.novatv.feature.playlists.PlaylistsViewModel
-import dev.anon.novatv.feature.recordings.RecordingPlayerRoutes
-import dev.anon.novatv.feature.recordings.RecordingsRoutes
-import dev.anon.novatv.feature.recordings.RecordingsScreen
-import dev.anon.novatv.feature.recordings.RecordingsViewModel
 import dev.anon.novatv.feature.settings.ProfileViewModel
 import dev.anon.novatv.feature.settings.ProfilesScreen
 import dev.anon.novatv.feature.settings.SearchScreen
@@ -106,21 +84,17 @@ import dev.anon.novatv.feature.settings.SettingsViewModel
 import dev.anon.novatv.ui.component.NovaLabel
 import dev.anon.novatv.ui.component.NovaPanel
 import dev.anon.novatv.ui.component.NovaPill
-import dev.anon.novatv.ui.component.NovaTapSurface
 import dev.anon.novatv.ui.layout.LocalNovaWindow
 import dev.anon.novatv.ui.layout.NovaGlyph
 import dev.anon.novatv.ui.layout.NovaScaffold
 import dev.anon.novatv.ui.layout.NovaTab
 import dev.anon.novatv.ui.layout.NovaWindow
 import dev.anon.novatv.ui.layout.windowClass
-import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
-import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /**
  * Telefon kabuğunun sekme kimlikleri. Bunlar rota değil gezinme durumudur:
@@ -131,7 +105,6 @@ private object MobileTabs {
     const val LIVE = "live"
     const val GUIDE = "guide"
     const val LIBRARY = "library"
-    const val RECORDINGS = "recordings"
     const val MORE = "more"
 }
 
@@ -142,12 +115,11 @@ private object MobileTabs {
  */
 private const val MORE_ROUTE = "more-menu"
 
-/** Beş sekme: Yayın, Rehber, Arşiv, Kayıtlar, Karargâh. */
+/** Dört sekme: Yayın, Rehber, Arşiv, Karargâh. */
 private val Tabs = listOf(
     NovaTab(key = MobileTabs.LIVE, label = "Yayın", testTag = "tab-live", glyph = NovaGlyph.Live),
     NovaTab(key = MobileTabs.GUIDE, label = "Rehber", testTag = "tab-guide", glyph = NovaGlyph.Guide),
     NovaTab(key = MobileTabs.LIBRARY, label = "Arşiv", testTag = "tab-library", glyph = NovaGlyph.Library),
-    NovaTab(key = MobileTabs.RECORDINGS, label = "Kayıtlar", testTag = "tab-recordings", glyph = NovaGlyph.Recordings),
     NovaTab(key = MobileTabs.MORE, label = "Karargâh", testTag = "tab-more", glyph = NovaGlyph.More),
 )
 
@@ -339,11 +311,6 @@ private fun MobileGraph(
                     onOpenPlaylists = { navController.navigate(PlaylistsRoutes.LIST) },
                     onOpenGuide = { navController.navigate(EpgRoutes.of()) },
                     onOpenLibrary = { navController.navigate(LibraryRoutes.ROUTE) },
-                    onOpenRecordings = { navController.openTab(MobileTabs.RECORDINGS) },
-                    // Telefonda iki kutu çizilir; dörtlü düzen tablet/televizyonda
-                    // anlamlı. Açılışta kullanıcıyı çizilemeyen bir düzenle
-                    // karşılamamak için sınıfa göre seçilir.
-                    onOpenMultiwall = { navController.navigate(MultiWallRoutes.of(MOBILE_PANES)) },
                     onOpenSearch = { navController.navigate(SettingsRoutes.SEARCH) },
                     onOpenSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
                     nowNext = graph.epg,
@@ -354,62 +321,11 @@ private fun MobileGraph(
         }
 
         composable(MORE_ROUTE) {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            // Son yedek/geri yükleme sonucu; her yolda doldurulur, yoksa
-            // hatalı dosya seçimi ekranda hiçbir şey değiştirmiyordu.
-            var message by remember { mutableStateOf<String?>(null) }
-            val backupLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.CreateDocument("application/json"),
-            ) { uri ->
-                if (uri != null) {
-                    // Ayarlar'daki akışın aynısı: belge seçici varsa dosyaya,
-                    // yoksa uygulamanın kendi yedek dosyasına yazar.
-                    scope.launch {
-                        message = runCatching { graph.backup.backup(uri) }
-                            .getOrElse { "Yedek alınamadı" }
-                    }
-                }
-            }
-            val restoreLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.OpenDocument(),
-            ) { uri ->
-                if (uri != null) {
-                    scope.launch {
-                        message = runCatching { graph.backup.restore(uri) }
-                            .getOrElse { "Yedek geri yüklenemedi" }
-                    }
-                }
-            }
             MobileMoreScreen(
                 onSearch = { navController.navigate(SettingsRoutes.SEARCH) },
-                onMultiwall = { navController.navigate(MultiWallRoutes.of(MOBILE_PANES)) },
                 onSources = { navController.navigate(PlaylistsRoutes.LIST) },
                 onProfiles = { navController.navigate(SettingsRoutes.PROFILES) },
                 onSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
-                onBackup = {
-                    if (hasDocumentPicker(context)) {
-                        backupLauncher.launch(BackupManager.FILE_NAME)
-                    } else {
-                        scope.launch {
-                            message = runCatching { graph.backup.backup(null) }
-                                .getOrElse { "Yedek alınamadı" }
-                        }
-                    }
-                },
-                onRestore = {
-                    if (hasDocumentPicker(context)) {
-                        restoreLauncher.launch(
-                            arrayOf("application/json", "text/plain", "*/*"),
-                        )
-                    } else {
-                        scope.launch {
-                            message = runCatching { graph.backup.restore(null) }
-                                .getOrElse { "Yedek geri yüklenemedi" }
-                        }
-                    }
-                },
-                message = message,
                 modifier = contentModifier,
             )
         }
@@ -430,8 +346,6 @@ private fun MobileGraph(
                     repository = graph.epg,
                     preferences = graph.preferences,
                     reminders = reminders,
-                    recordingStore = graph.recordings,
-                    recordingScheduler = graph.recordingScheduler,
                 ),
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -456,7 +370,6 @@ private fun MobileGraph(
                     }
                 },
                 onToggleReminder = viewModel::toggleReminder,
-                onToggleRecording = viewModel::toggleRecording,
                 window = window,
             )
         }
@@ -523,101 +436,6 @@ private fun MobileGraph(
                 onToggleFavorite = viewModel::toggleFavorite,
                 onBack = { navController.popBackStack() },
                 window = window,
-            )
-        }
-
-        composable(
-            route = MultiWallRoutes.PATTERN,
-            arguments = listOf(
-                navArgument(MultiWallRoutes.ARG_COUNT) {
-                    type = NavType.IntType
-                    defaultValue = 4
-                },
-            ),
-        ) { entry ->
-            val count = entry.arguments?.getInt(MultiWallRoutes.ARG_COUNT) ?: 4
-            val viewModel: MultiWallViewModel = viewModel(
-                factory = MultiWallViewModel.factory(graph.channels, graph.streamResolver, count),
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            MultiWallScreen(
-                state = state,
-                onLayout = viewModel::setLayout,
-                onFocus = viewModel::focus,
-                onOpenPicker = viewModel::openPicker,
-                onClosePicker = viewModel::closePicker,
-                onQuery = viewModel::setQuery,
-                onAssign = viewModel::assign,
-                onClear = viewModel::clearPane,
-                onBack = { navController.backToTabRoot(MobileTabs.LIVE) },
-                window = window,
-            )
-        }
-
-        composable(RecordingsRoutes.ROUTE) {
-            val viewModel: RecordingsViewModel = viewModel(
-                factory = RecordingsViewModel.factory(
-                    store = graph.recordings,
-                    scheduler = graph.recordingScheduler,
-                    storage = graph.recordingStorage,
-                ),
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            RecordingsScreen(
-                state = state,
-                onPlay = { entry ->
-                    if (entry.filePath != null) {
-                        navController.navigate(RecordingPlayerRoutes.of(entry.id))
-                    }
-                },
-                onCancel = viewModel::cancel,
-                onDelete = viewModel::delete,
-                onRefresh = viewModel::refresh,
-                onBack = { navController.backToTabRoot(MobileTabs.LIVE) },
-                window = window,
-            )
-        }
-
-        composable(
-            route = RecordingPlayerRoutes.PATTERN,
-            arguments = listOf(
-                navArgument(RecordingPlayerRoutes.ARG_ID) { type = NavType.StringType },
-            ),
-        ) { entry ->
-            val recordingId = entry.arguments?.getString(RecordingPlayerRoutes.ARG_ID).orEmpty()
-            val recording = remember(recordingId) { graph.recordings.entry(recordingId) }
-            val controller = rememberPlayerController()
-            val viewModel: PlayerViewModel = viewModel(
-                factory = PlayerViewModel.factory(
-                    playbackController = controller,
-                    repository = graph.channels,
-                    resolver = channelResolver,
-                    preferenceStore = graph.preferences,
-                    epg = graph.epg,
-                ),
-            )
-            LaunchedEffect(recordingId) {
-                val path = recording?.filePath
-                if (path == null) {
-                    navController.popBackStack()
-                    return@LaunchedEffect
-                }
-                viewModel.openVod(
-                    VodRequest(
-                        title = recording.title,
-                        resolve = {
-                            dev.anon.novatv.core.sync.ResolvedStream(
-                                url = Uri.fromFile(File(path)).toString(),
-                            )
-                        },
-                    ),
-                )
-            }
-            PlayerRouteContent(
-                controller = controller,
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
-                touch = true,
             )
         }
 
@@ -807,30 +625,12 @@ private fun MobileGraph(
 
         composable(SettingsRoutes.SETTINGS) {
             val context = LocalContext.current
-            val scope = rememberCoroutineScope()
             val viewModel: SettingsViewModel = viewModel(
                 factory = SettingsViewModel.factory(
                     preferences = graph.preferences,
-                    recordingPath = graph.recordingStorage.directory().absolutePath,
                 ),
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val backupLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.CreateDocument("application/json"),
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.setBusy(true)
-                    scope.launch { viewModel.backupFinished(graph.backup.backup(uri)) }
-                }
-            }
-            val restoreLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.OpenDocument(),
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.setBusy(true)
-                    scope.launch { viewModel.backupFinished(graph.backup.restore(uri)) }
-                }
-            }
             SettingsScreen(
                 state = state,
                 onDark = viewModel::setDark,
@@ -844,25 +644,8 @@ private fun MobileGraph(
                 showAutoStart = false,
                 onAutoStart = viewModel::setAutoStart,
                 onSleepMinutes = viewModel::setSleepMinutes,
-                onBackup = {
-                    if (hasDocumentPicker(context)) {
-                        backupLauncher.launch(BackupManager.FILE_NAME)
-                    } else {
-                        viewModel.setBusy(true)
-                        scope.launch { viewModel.backupFinished(graph.backup.backup(null)) }
-                    }
-                },
-                onRestore = {
-                    if (hasDocumentPicker(context)) {
-                        restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                    } else {
-                        viewModel.setBusy(true)
-                        scope.launch { viewModel.backupFinished(graph.backup.restore(null)) }
-                    }
-                },
                 onProfiles = { navController.navigate(SettingsRoutes.PROFILES) },
                 onSearch = { navController.navigate(SettingsRoutes.SEARCH) },
-                onOpenRecordings = { navController.openTab(MobileTabs.RECORDINGS) },
                 onBack = { navController.backToTabRoot(MobileTabs.LIVE) },
                 window = window,
             )
@@ -920,12 +703,7 @@ private fun MobileGraph(
  * kanal listesi bırakmak, panelin kapatmadığı yerlerden satır ve arama
  * alanının dokunulması demekti. Bunun yerine ekranın tamamı bu yüzey olur;
  * kaynak eklenince yüzey kalkar ve `content()` normal `LiveScreen` olarak
- * açılır. Eylemler mevcut akışlar: `PlaylistsRoutes.form()` ve Ayarlar'daki
- * yedek geri yükleme (`OpenDocument` + `BackupManager`).
- *
- * Geri yükleme metni kısa tutulmaz: `BackupManager` yalnız görünüm ve profil
- * adlarını taşır, kanal listesi yedeğe girmez. Metin bunu açıkça söylemezse
- * kullanıcı kaynak bekleyip boş ekranda kalır.
+ * açılır. Tek eylem kaynak eklemektir (`PlaylistsRoutes.form()`).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -939,19 +717,6 @@ private fun SourceOnboardingGate(
     if (!visible) {
         content()
         return
-    }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf<String?>(null) }
-    val restoreLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                message = runCatching { graph.backup.restore(uri) }
-                    .getOrElse { "Yedek geri yüklenemedi" }
-            }
-        }
     }
     Column(
         modifier = modifier
@@ -971,9 +736,7 @@ private fun SourceOnboardingGate(
                 NovaLabel("Kaynak")
                 Text(text = "Henüz kaynak yok", style = NovaType.Title)
                 Text(
-                    text = "Kanal listesi eklemek için bir kaynak gerekir. " +
-                        "Yedek yalnız görünüm ayarlarını ve kadro bilgisini " +
-                        "taşır; kanal listeniz yedekte yer almaz.",
+                    text = "Kanal listesi eklemek için bir kaynak gerekir.",
                     style = NovaType.BodyMuted,
                 )
             }
@@ -983,49 +746,6 @@ private fun SourceOnboardingGate(
                 accent = true,
                 testTag = "onboarding-add-source",
             )
-            // Satır 56 dp: pill'in dokunma hedefi tek başına 48 dp'yi geçer.
-            NovaTapSurface(
-                onClick = {
-                    if (hasDocumentPicker(context)) {
-                        restoreLauncher.launch(
-                            arrayOf("application/json", "text/plain", "*/*"),
-                        )
-                    } else {
-                        scope.launch {
-                            message = runCatching { graph.backup.restore(null) }
-                                .getOrElse { "Yedek geri yüklenemedi" }
-                        }
-                    }
-                },
-                contentColor = NovaColors.Text,
-                focusedContentColor = NovaColors.FocusInk,
-                focusedContainerColor = NovaColors.Focus,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .testTag("onboarding-restore-backup"),
-            ) { state ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Yedeği geri yükle (görünüm ve kadro)",
-                        style = NovaType.Body.copy(color = state.contentColor),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            message?.let { text ->
-                Text(
-                    text = text,
-                    style = NovaType.Small.copy(color = NovaColors.AccentText),
-                    modifier = Modifier.testTag("onboarding-message"),
-                )
-            }
         }
     }
 }
@@ -1045,7 +765,6 @@ private class GraphChannelResolver(private val graph: NovaGraph) : ChannelStream
 private fun isFullBleedRoute(route: String?): Boolean = when (route) {
     PlayerRoutes.PATTERN,
     VodPlayerRoutes.PATTERN,
-    RecordingPlayerRoutes.PATTERN,
     -> true
     else -> false
 }
@@ -1094,7 +813,6 @@ private val TabRoots = setOf(
     Routes.LIVE,
     EpgRoutes.PATTERN,
     LibraryRoutes.ROUTE,
-    RecordingsRoutes.ROUTE,
     MORE_ROUTE,
 )
 
@@ -1103,7 +821,6 @@ internal fun tabForRoute(route: String?): String? = when (route) {
     Routes.LIVE -> MobileTabs.LIVE
     EpgRoutes.PATTERN -> MobileTabs.GUIDE
     LibraryRoutes.ROUTE -> MobileTabs.LIBRARY
-    RecordingsRoutes.ROUTE -> MobileTabs.RECORDINGS
     MORE_ROUTE -> MobileTabs.MORE
     // Ayarlar menüden açılır; menüye bağlı olduğu için "Karargâh" sekmesi seçili kalır.
     SettingsRoutes.SETTINGS -> MobileTabs.MORE
@@ -1128,14 +845,6 @@ internal fun touchWindow(window: NovaWindow): NovaWindow =
 internal fun mobileWindow(widthDp: Int): NovaWindow = touchWindow(windowClass(widthDp))
 
 /**
- * Çoklu ekranda çizilecek kutu sayısı: dokunmatik uygulamada her zaman iki.
- *
- * Kabuk `Expanded`'a çıkmadığı için dört kutu dalı hiç çalışmıyordu; sayı tek
- * yerde sabitlenir ki menüdeki metin ("iki kanal") yalan söylemesin.
- */
-private const val MOBILE_PANES = 2
-
-/**
  * Sekme dokunuşu: standart alt gezinti deseni. Yığın her zaman
  * `[Canlı, geçerli sekme]`; sekme durumu `saveState` ile korunup
  * `restoreState` ile geri gelir. Hedef zaten üstteyse bir şey yapılmaz.
@@ -1145,7 +854,6 @@ private fun NavHostController.openTab(key: String) {
         MobileTabs.LIVE -> Routes.LIVE
         MobileTabs.GUIDE -> EpgRoutes.of()
         MobileTabs.LIBRARY -> LibraryRoutes.ROUTE
-        MobileTabs.RECORDINGS -> RecordingsRoutes.ROUTE
         MobileTabs.MORE -> MORE_ROUTE
         else -> return
     }

@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -45,8 +44,7 @@ import dev.anon.novatv.ui.theme.NovaType
  *
  * Bölüm başlıkları TV ile aynı metinlerdir. Her bölüm bir kart yüzeyidir,
  * her dokunma hedefi en az 56 dp. 411 dp'de yan yana sığmayan düğme kümeleri
- * [FlowRow] ile alt satıra iner — kırpılmaz. Yedekleme düğmeleri iki düğme
- * 379 dp'ye sığmadığından tam genişlikte alt alta durur.
+ * [FlowRow] ile alt satıra iner — kırpılmaz.
  *
  * `settings-afr`, `settings-autostart` ve `settings-autostart-hint` etiketleri
  * TV ile aynı, kelimesi kelimesine korunur.
@@ -65,11 +63,8 @@ internal fun CompactSettings(
     onAutoStart: (Boolean) -> Unit,
     showAutoStart: Boolean = true,
     onSleepMinutes: (Int) -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
     onProfiles: () -> Unit,
     onSearch: () -> Unit,
-    onOpenRecordings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -211,51 +206,6 @@ internal fun CompactSettings(
                                 )
                             }
                         }
-                    }
-                }
-
-                item(key = "recordings") {
-                    CompactSettingsCard {
-                        NovaLabel("Kayıtlar")
-                        Text(
-                            text = state.recordingPath.ifBlank { "Uygulama kayıt klasörü" },
-                            style = NovaType.Small.copy(color = NovaColors.TextMuted),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        CompactSettingPill(
-                            label = "Kayıtları aç",
-                            onClick = onOpenRecordings,
-                            fillWidth = true,
-                            testTag = "settings-recordings",
-                        )
-                    }
-                }
-
-                item(key = "backup") {
-                    CompactSettingsCard {
-                        NovaLabel("Yedekleme")
-                        // İki düğme yan yana 379 dp'ye sığmaz: tam genişlik, alt alta.
-                        CompactSettingPill(
-                            label = if (state.busy) "Çalışıyor…" else "Yedek al",
-                            onClick = onBackup,
-                            enabled = !state.busy,
-                            accent = true,
-                            fillWidth = true,
-                            testTag = "settings-backup",
-                        )
-                        CompactSettingPill(
-                            label = "Geri yükle",
-                            onClick = onRestore,
-                            enabled = !state.busy,
-                            fillWidth = true,
-                            testTag = "settings-restore",
-                        )
-                        Text(
-                            text = "Yedek yalnızca görünüm ve profil adlarını taşır; " +
-                                "kaynak adresleri ve kimlik bilgileri yedeğe girmez.",
-                            style = NovaType.Small.copy(fontSize = 12.sp, color = NovaColors.TextDim),
-                        )
                     }
                 }
 

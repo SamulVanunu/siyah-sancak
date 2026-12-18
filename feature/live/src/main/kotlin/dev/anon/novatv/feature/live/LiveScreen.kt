@@ -1,5 +1,7 @@
 package dev.anon.novatv.feature.live
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +24,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -83,8 +83,6 @@ fun LiveScreen(
     onOpenPlaylists: () -> Unit = {},
     onOpenGuide: () -> Unit = {},
     onOpenLibrary: () -> Unit = {},
-    onOpenRecordings: () -> Unit = {},
-    onOpenMultiwall: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     nowNext: EpgNowNext? = null,
@@ -127,8 +125,6 @@ fun LiveScreen(
             onOpenPlaylists = onOpenPlaylists,
             onOpenGuide = onOpenGuide,
             onOpenLibrary = onOpenLibrary,
-            onOpenRecordings = onOpenRecordings,
-            onOpenMultiwall = onOpenMultiwall,
             onOpenSearch = onOpenSearch,
             onOpenSettings = onOpenSettings,
             onActionChannel = { actionChannel = it },
@@ -188,8 +184,6 @@ private fun TvLive(
     onOpenPlaylists: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenLibrary: () -> Unit,
-    onOpenRecordings: () -> Unit,
-    onOpenMultiwall: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onActionChannel: (Channel) -> Unit,
@@ -393,14 +387,6 @@ private fun TvLive(
             onPlaylists = {
                 menuOpen = false
                 onOpenPlaylists()
-            },
-            onRecordings = {
-                menuOpen = false
-                onOpenRecordings()
-            },
-            onMultiwall = {
-                menuOpen = false
-                onOpenMultiwall()
             },
             onSearch = {
                 menuOpen = false
@@ -721,8 +707,6 @@ private fun LiveMenuDialog(
     onGuide: () -> Unit,
     onLibrary: () -> Unit,
     onPlaylists: () -> Unit,
-    onRecordings: () -> Unit,
-    onMultiwall: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onDismiss: () -> Unit,
@@ -753,18 +737,6 @@ private fun LiveMenuDialog(
                 onClick = onSettings,
                 modifier = Modifier.fillMaxWidth(),
                 testTag = "open-settings",
-            )
-            NovaPill(
-                label = "Çoklu ekran",
-                onClick = onMultiwall,
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "open-multiwall",
-            )
-            NovaPill(
-                label = "Kayıtlar",
-                onClick = onRecordings,
-                modifier = Modifier.fillMaxWidth(),
-                testTag = "open-recordings",
             )
             NovaPill(
                 label = "Kaynaklar",
