@@ -2,7 +2,10 @@ package dev.anon.novatv.core.sync
 
 import dev.anon.novatv.core.database.NovaDatabase
 import dev.anon.novatv.core.database.mapper.toEntity
+import dev.anon.novatv.core.model.Credentials
+import dev.anon.novatv.core.model.Playlist
 import dev.anon.novatv.core.model.SyncState
+import dev.anon.novatv.core.source.SourceProvisioner
 import dev.anon.novatv.core.source.SourceAdapterRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +45,8 @@ class SyncEngine(
     private val epg: EpgRepository? = null,
     /** Ekran kapansa da süren senkronlar için uygulama kapsamı. */
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    /** Kodla eklenen kaynakların kodunu her senkronda yeniden çözer; yoksa kapalı. */
+    private val provisioning: SourceProvisioner? = null,
 ) {
 
     private val mutex = Mutex()
@@ -60,7 +65,7 @@ class SyncEngine(
 
     /** Aynı anda tek senkron; ikinci çağrı kilitte bekler, çakışmaz. */
     suspend fun sync(playlistId: Long): SyncState = mutex.withLock {
-        val (playlist, credentials) = playlists.load(playlistId)
+        val (playlist, credentials) = refreshFromCode(playlists.load(playlistId))
         if (!playlist.isActive) {
             return@withLock finish(playlistId, SyncState.FAILED, "Playlist pasif")
         }
@@ -137,5 +142,35 @@ class SyncEngine(
 
     private fun emit(event: SyncEvent) {
         eventsFlow.tryEmit(event)
+    }
+
+    /**
+     * Kaynak bir kodla eklendiyse kodu yeniden çözer: sağlayıcı adresi ya da
+     * şifreyi değiştirdiyse kullanıcı bir şey yapmadan yeni değerler yazılır.
+     * Kod sunucusu yanıt vermezse son bilinen değerlerle devam edilir.
+     */
+    private suspend fun refreshFromCode(
+        loaded: Pair<Playlist, Credentials?>,
+    ): Pair<Playlist, Credentials?> {
+        val (playlist, credentials) = loaded
+        val code = playlist.provisionCode ?: return loaded
+        val resolver = provisioning ?: return loaded
+        val fresh = try {
+            resolver.resolve(code)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            return loaded
+        }
+        val updated = playlist.copy(
+            type = fresh.type,
+            baseUrl = fresh.url,
+            epgUrl = fresh.epgUrl ?: playlist.epgUrl,
+            userAgent = fresh.userAgent ?: playlist.userAgent,
+            referer = fresh.referer ?: playlist.referer,
+        )
+        if (updated != playlist) playlists.update(updated)
+        if (fresh.credentials != credentials) playlists.updateCredentials(playlist.id, fresh.credentials)
+        return updated to fresh.credentials
     }
 }

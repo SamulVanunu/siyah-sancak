@@ -473,7 +473,12 @@ private fun MobileGraph(
         ) { entry ->
             val playlistId = entry.arguments?.getLong("playlistId")?.takeIf { it > 0 }
             val viewModel: PlaylistFormViewModel = viewModel(
-                factory = PlaylistFormViewModel.factory(graph.playlists, playlistId, graph.registry),
+                factory = PlaylistFormViewModel.factory(
+                    graph.playlists,
+                    playlistId,
+                    graph.registry,
+                    provisioner = graph.provisioning,
+                ),
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
             PlaylistFormScreen(
@@ -487,6 +492,8 @@ private fun MobileGraph(
                 onUserAgent = viewModel::setUserAgent,
                 onReferer = viewModel::setReferer,
                 onSyncInterval = viewModel::setSyncInterval,
+                onCode = viewModel::setCode,
+                onResolveCode = viewModel::resolveCode,
                 onTest = viewModel::test,
                 onSave = viewModel::save,
                 onBack = { navController.popBackStack() },

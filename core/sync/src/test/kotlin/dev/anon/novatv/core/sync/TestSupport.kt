@@ -31,6 +31,13 @@ import java.util.concurrent.atomic.AtomicInteger
 class FakeCredentialStore : CredentialStore {
     val values = mutableMapOf<Long, Credentials>()
     val sourceUrls = mutableMapOf<Long, String>()
+    val codes = mutableMapOf<Long, String>()
+
+    override suspend fun putProvisionCode(playlistId: Long, code: String?) {
+        if (code == null) codes.remove(playlistId) else codes[playlistId] = code
+    }
+
+    override suspend fun getProvisionCode(playlistId: Long): String? = codes[playlistId]
 
     override suspend fun put(playlistId: Long, credentials: Credentials) {
         values[playlistId] = credentials

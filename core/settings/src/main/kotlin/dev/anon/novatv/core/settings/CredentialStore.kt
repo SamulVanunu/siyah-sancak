@@ -11,4 +11,8 @@ interface CredentialStore {
     suspend fun putSourceUrl(playlistId: Long, url: String)
     suspend fun getSourceUrl(playlistId: Long): String?
     suspend fun removeSourceUrl(playlistId: Long)
+
+    /** Kaynağın eklendiği kod; şifre kadar değerlidir (sunucudan kimlik açar). */
+    suspend fun putProvisionCode(playlistId: Long, code: String?) {}
+    suspend fun getProvisionCode(playlistId: Long): String? = null
 }

@@ -19,6 +19,13 @@ interface PlaylistRepository {
     suspend fun updateCredentials(id: Long, credentials: Credentials)
     suspend fun remove(id: Long)
     suspend fun load(id: Long): Pair<Playlist, Credentials?>
+
+    /**
+     * Kaynağın kodunu yazar (`null` siler). [update] bilerek dokunmaz:
+     * listeden gelen [Playlist] kopyalarında kod yoktur ve sıralama gibi
+     * sıradan bir güncelleme kodu silmemeli.
+     */
+    suspend fun setProvisionCode(id: Long, code: String?) {}
 }
 
 class RoomPlaylistRepository(
@@ -57,9 +64,13 @@ class RoomPlaylistRepository(
         credentials.remove(id)
     }
 
+    override suspend fun setProvisionCode(id: Long, code: String?) {
+        credentials.putProvisionCode(id, code)
+    }
+
     override suspend fun load(id: Long): Pair<Playlist, Credentials?> {
         val entity = db.playlistDao().byId(id) ?: throw IllegalArgumentException("Playlist bulunamadı: $id")
-        val playlist = entity.toModel()
+        val playlist = entity.toModel().copy(provisionCode = credentials.getProvisionCode(id))
         val creds = credentials.get(id)
         if (playlist.type != PlaylistType.M3U) return playlist to creds
 

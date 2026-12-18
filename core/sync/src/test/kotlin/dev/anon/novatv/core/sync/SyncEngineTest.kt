@@ -1,9 +1,13 @@
 package dev.anon.novatv.core.sync
 
 import dev.anon.novatv.core.database.NovaDatabase
+import dev.anon.novatv.core.model.Credentials
+import dev.anon.novatv.core.model.PlaylistType
 import dev.anon.novatv.core.model.SyncState
 import dev.anon.novatv.core.network.SourceAuthException
+import dev.anon.novatv.core.source.ProvisionedSource
 import dev.anon.novatv.core.source.SourceAdapterRegistry
+import dev.anon.novatv.core.source.SourceProvisioner
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
@@ -51,6 +55,71 @@ class SyncEngineTest {
         assertEquals(SyncState.OK.name, db.playlistDao().byId(1)!!.syncState)
         assert(db.playlistDao().byId(1)!!.lastSyncAt != null)
     }
+
+    @Test
+    fun provisionCodeRefreshesAddressAndCredentialsBeforeSync() = runTest {
+        seedPlaylist(db)
+        credentials.put(1, demoCredentials())
+        credentials.putProvisionCode(1, "SS7K2P")
+        fake.channels = listOf(channel(remoteId = "10", name = "TRT 1"))
+        var asked: String? = null
+        val engine = engineWith { code ->
+            asked = code
+            ProvisionedSource(
+                type = PlaylistType.XTREAM,
+                name = "Sağlayıcı",
+                url = "http://yeni-panel:8080",
+                credentials = Credentials("yeni", "sifre2"),
+                epgUrl = "http://yeni-panel:8080/xmltv.php",
+                userAgent = null,
+                referer = null,
+            )
+        }
+
+        assertEquals(SyncState.OK, engine.sync(1))
+
+        assertEquals("SS7K2P", asked)
+        val row = db.playlistDao().byId(1)!!
+        assertEquals("http://yeni-panel:8080", row.baseUrl)
+        assertEquals("http://yeni-panel:8080/xmltv.php", row.epgUrl)
+        // Kullanıcının verdiği ad korunur; sağlayıcı adı yalnız eklemede kullanılır.
+        assertEquals("Kaynak 1", row.name)
+        assertEquals(Credentials("yeni", "sifre2"), credentials.get(1))
+        assertEquals("SS7K2P", credentials.getProvisionCode(1))
+    }
+
+    @Test
+    fun unreachableCodeServerKeepsLastKnownSource() = runTest {
+        seedPlaylist(db)
+        credentials.put(1, demoCredentials())
+        credentials.putProvisionCode(1, "SS7K2P")
+        fake.channels = listOf(channel(remoteId = "10", name = "TRT 1"))
+        val engine = engineWith { throw java.io.IOException("kapalı") }
+
+        assertEquals(SyncState.OK, engine.sync(1))
+
+        assertEquals("http://localhost:1", db.playlistDao().byId(1)!!.baseUrl)
+        assertEquals(demoCredentials(), credentials.get(1))
+    }
+
+    @Test
+    fun sourcesWithoutCodeNeverAskTheCodeServer() = runTest {
+        seedPlaylist(db)
+        credentials.put(1, demoCredentials())
+        fake.channels = listOf(channel(remoteId = "10", name = "TRT 1"))
+        var calls = 0
+        val engine = engineWith { calls++; error("çağrılmamalı") }
+
+        assertEquals(SyncState.OK, engine.sync(1))
+        assertEquals(0, calls)
+    }
+
+    private fun engineWith(provisioner: SourceProvisioner) = SyncEngine(
+        db = db,
+        playlists = RoomPlaylistRepository(db, credentials, SourceAdapterRegistry(setOf(FakeAdapterFactory(fake)))),
+        registry = SourceAdapterRegistry(setOf(FakeAdapterFactory(fake))),
+        provisioning = provisioner,
+    )
 
     @Test
     fun epgUrlFromPlaylistHeaderIsStoredWhenUserLeftFieldEmpty() = runTest {

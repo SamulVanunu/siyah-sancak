@@ -14,7 +14,10 @@ import dev.anon.novatv.core.model.redactUrl
 import dev.anon.novatv.core.network.SourceAuthException
 import dev.anon.novatv.core.network.SourceNetworkException
 import dev.anon.novatv.core.network.SourceProtocolException
+import dev.anon.novatv.core.source.ProvisionCodeNotFoundException
+import dev.anon.novatv.core.source.ProvisionResolver
 import dev.anon.novatv.core.source.SourceAdapterRegistry
+import dev.anon.novatv.core.source.SourceProvisioner
 import dev.anon.novatv.core.sync.PlaylistRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +47,17 @@ data class PlaylistFormState(
     val testResult: String? = null,
     val error: String? = null,
     val savedId: Long? = null,
+    /** "Kod ile ekle" yalnız bir kod sunucusu yapılandırıldıysa görünür. */
+    val codeEnabled: Boolean = false,
+    /** Kullanıcının yazdığı kod (henüz çözülmemiş olabilir). */
+    val code: String = "",
+    /** Çözülüp forma uygulanmış kod; kaydedilince kaynakla saklanır. */
+    val provisionCode: String? = null,
+    val resolving: Boolean = false,
 ) {
+    val canResolve: Boolean
+        get() = codeEnabled && !resolving && code.isNotBlank()
+
     val canSave: Boolean
         get() = name.isNotBlank() && url.isNotBlank() && when (type) {
             PlaylistType.XTREAM -> username.isNotBlank() && password.isNotBlank()
@@ -92,6 +105,14 @@ internal fun testFailureLabel(error: Throwable): String = when (error) {
     else -> error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
 }
 
+/** Kod çözme hatasını anlaşılır bir satıra çevirir. */
+internal fun codeFailureLabel(error: Throwable): String = when (error) {
+    is ProvisionCodeNotFoundException -> "Kod bulunamadı — harfleri denetleyin"
+    is SourceAuthException -> "Kod geçersiz ya da iptal edilmiş"
+    is IllegalArgumentException -> "Kod biçimi geçersiz"
+    else -> testFailureLabel(error)
+}
+
 class PlaylistFormViewModel(
     private val repository: PlaylistRepository,
     private val playlistId: Long? = null,
@@ -101,9 +122,13 @@ class PlaylistFormViewModel(
      * çevirir (eski halde M3U testi her adreste "Active" diyordu).
      */
     private val testConnection: suspend (Playlist, Credentials) -> SourceAccount,
+    /** Kodu kaynağa çevirir; `null` ise "Kod ile ekle" gizlenir. */
+    private val provisioner: SourceProvisioner? = null,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(PlaylistFormState(id = playlistId))
+    private val _state = MutableStateFlow(
+        PlaylistFormState(id = playlistId, codeEnabled = provisioner != null),
+    )
     val state: StateFlow<PlaylistFormState> = _state.asStateFlow()
 
     init {
@@ -120,6 +145,50 @@ class PlaylistFormViewModel(
     fun setEpgUrl(value: String) = _state.update { it.copy(epgUrl = value) }
     fun setUserAgent(value: String) = _state.update { it.copy(userAgent = value) }
     fun setReferer(value: String) = _state.update { it.copy(referer = value) }
+    /** Kod değişirse eski bağ kopar; yeni kod çözülene ya da alan boş kalana dek kaynak koddan bağımsızdır. */
+    fun setCode(value: String) = _state.update {
+        val bound = it.provisionCode?.takeIf { code -> code == ProvisionResolver.normalize(value) }
+        it.copy(code = value, provisionCode = bound, error = null)
+    }
+
+    /**
+     * Kodu sunucuda çözer ve formu doldurur. Kullanıcı sonra test edip
+     * kaydeder; kod kaynakla birlikte saklanır ve her senkronda yeniden
+     * çözülür. Kullanıcının yazdığı ad korunur, boşsa sağlayıcının adı girer.
+     */
+    fun resolveCode() {
+        val snapshot = _state.value
+        val resolver = provisioner ?: return
+        if (!snapshot.canResolve) return
+        val code = ProvisionResolver.normalize(snapshot.code)
+        _state.update { it.copy(resolving = true, error = null, testResult = null) }
+        viewModelScope.launch {
+            try {
+                val source = resolver.resolve(code)
+                _state.update {
+                    it.copy(
+                        resolving = false,
+                        code = code,
+                        provisionCode = code,
+                        name = it.name.ifBlank { source.name ?: "Kodlu kaynak" },
+                        type = source.type,
+                        url = source.url,
+                        username = source.credentials.username.orEmpty(),
+                        password = source.credentials.password.orEmpty(),
+                        epgUrl = source.epgUrl.orEmpty(),
+                        userAgent = source.userAgent.orEmpty(),
+                        referer = source.referer.orEmpty(),
+                        testResult = "Kod çözüldü",
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _state.update { it.copy(resolving = false, error = codeFailureLabel(error)) }
+            }
+        }
+    }
+
     fun setSyncInterval(value: String) = _state.update { it.copy(syncIntervalHours = value.filter { ch -> ch.isDigit() }) }
 
     fun test() {
@@ -159,13 +228,15 @@ class PlaylistFormViewModel(
                     syncState = existing?.syncState ?: SyncState.NEVER,
                 )
                 val credentials = snapshot.toCredentials()
-                if (playlist.id == 0L) {
+                val id = if (playlist.id == 0L) {
                     repository.add(playlist, credentials)
                 } else {
                     repository.update(playlist)
                     repository.updateCredentials(playlist.id, credentials)
                     playlist.id
                 }
+                repository.setProvisionCode(id, snapshot.provisionCode)
+                id
             }.onSuccess { id ->
                 _state.update { it.copy(saving = false, savedId = id) }
             }.onFailure { error ->
@@ -190,6 +261,8 @@ class PlaylistFormViewModel(
                             userAgent = playlist.userAgent.orEmpty(),
                             referer = playlist.referer.orEmpty(),
                             syncIntervalHours = playlist.syncIntervalHours.toString(),
+                            code = playlist.provisionCode.orEmpty(),
+                            provisionCode = playlist.provisionCode,
                         )
                     }
                 }
@@ -225,6 +298,7 @@ class PlaylistFormViewModel(
             repository: PlaylistRepository,
             playlistId: Long? = null,
             registry: SourceAdapterRegistry? = null,
+            provisioner: SourceProvisioner? = null,
         ) = viewModelFactory {
             initializer {
                 PlaylistFormViewModel(
@@ -235,6 +309,7 @@ class PlaylistFormViewModel(
                             .adapterFor(playlist, credentials)
                             .authenticate()
                     },
+                    provisioner = provisioner,
                 )
             }
         }
