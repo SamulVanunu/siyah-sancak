@@ -39,6 +39,16 @@ jobs:
       - name: Debug APK'lar
         run: ./gradlew :mobile:assembleDebug :app:assembleDebug
 
+      - name: APK'ları yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: siyah-sancak-debug-apk
+          path: |
+            mobile/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       # Room şeması derlemede yeniden üretilir. Depodakiyle uyuşmuyorsa
       # yeni sürümün JSON'u commit edilmemiştir; MigrationTest onu ister.
       - name: Room şeması güncel mi
