@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,7 +32,7 @@ import dev.anon.novatv.ui.theme.NovaType
 /**
  * "Karargâh" sekmesinin menüsü.
  *
- * Sekme sayısı beşte kalırken ekran sayısı artıyor; arama, çoklu ekran,
+ * Sekme sayısı dörtte kalırken arama,
  * kaynak yönetimi ve ayarlar bu tek menüden açılır. Satırlar Ayarlar
  * ekranındaki bölüm diliyle gruplanır ([Section] başlıkları aynı kelime
  * dağarcığından) böylece iki ekran aynı kabuğun parçası gibi okunur.
@@ -45,13 +44,9 @@ import dev.anon.novatv.ui.theme.NovaType
 @Composable
 fun MobileMoreScreen(
     onSearch: () -> Unit,
-    onMultiwall: () -> Unit,
     onSources: () -> Unit,
     onProfiles: () -> Unit,
     onSettings: () -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
-    message: String? = null,
     modifier: Modifier = Modifier,
 ) {
     NovaBackground(modifier = modifier.testTag("more-screen")) {
@@ -74,12 +69,6 @@ fun MobileMoreScreen(
                     onClick = onSearch,
                     testTag = "more-search",
                 )
-                MoreRow(
-                    label = "Çoklu ekran",
-                    subtitle = "İki kanalı aynı anda izle",
-                    onClick = onMultiwall,
-                    testTag = "more-multiwall",
-                )
             }
 
             Section("Yönetim") {
@@ -101,32 +90,6 @@ fun MobileMoreScreen(
                     onClick = onSettings,
                     testTag = "more-settings",
                 )
-            }
-
-            Section("Yedekleme") {
-                MoreRow(
-                    label = "Yedek al",
-                    subtitle = "Görünüm ve kadro bilgisini dosyaya yaz",
-                    onClick = onBackup,
-                    testTag = "more-backup",
-                )
-                MoreRow(
-                    label = "Geri yükle",
-                    subtitle = "Yedeği bu cihaza uygula",
-                    onClick = onRestore,
-                    testTag = "more-restore",
-                )
-                // Ayarlar ekranındaki mesaj satırının aynısı: yedek alma ve
-                // geri yükleme sonucu burada okunur.
-                message?.let { text ->
-                    Text(
-                        text = text,
-                        style = NovaType.Small.copy(color = NovaColors.AccentText),
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .testTag("more-message"),
-                    )
-                }
             }
 
             // Kendi dağıtım kanalımız: sürüm denetimi ve kurulum burada.

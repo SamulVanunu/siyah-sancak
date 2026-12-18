@@ -1,5 +1,7 @@
 package dev.anon.novatv.feature.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,15 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -48,11 +47,8 @@ fun SettingsScreen(
     onAutoFrameRate: (Boolean) -> Unit,
     onAutoStart: (Boolean) -> Unit,
     onSleepMinutes: (Int) -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
     onProfiles: () -> Unit,
     onSearch: () -> Unit,
-    onOpenRecordings: () -> Unit,
     onBack: () -> Unit,
     window: NovaWindow = NovaWindow.Expanded,
     /**
@@ -83,11 +79,8 @@ fun SettingsScreen(
             onAutoStart = onAutoStart,
             showAutoStart = showAutoStart,
             onSleepMinutes = onSleepMinutes,
-            onBackup = onBackup,
-            onRestore = onRestore,
             onProfiles = onProfiles,
             onSearch = onSearch,
-            onOpenRecordings = onOpenRecordings,
             onBack = onBack,
             modifier = modifier,
         )
@@ -104,11 +97,8 @@ fun SettingsScreen(
             onAutoStart = onAutoStart,
             showAutoStart = showAutoStart,
             onSleepMinutes = onSleepMinutes,
-            onBackup = onBackup,
-            onRestore = onRestore,
             onProfiles = onProfiles,
             onSearch = onSearch,
-            onOpenRecordings = onOpenRecordings,
             onBack = onBack,
             modifier = modifier,
         )
@@ -132,11 +122,8 @@ private fun TvSettings(
     onAutoFrameRate: (Boolean) -> Unit,
     onAutoStart: (Boolean) -> Unit,
     onSleepMinutes: (Int) -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
     onProfiles: () -> Unit,
     onSearch: () -> Unit,
-    onOpenRecordings: () -> Unit,
     onBack: () -> Unit,
     showAutoStart: Boolean = true,
     modifier: Modifier = Modifier,
@@ -293,49 +280,6 @@ private fun TvSettings(
                             )
                         }
                     }
-                }
-
-                Section("Kayıtlar") {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = state.recordingPath.ifBlank { "Uygulama kayıt klasörü" },
-                            style = NovaType.Small,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        NovaPill(
-                            label = "Kayıtları aç",
-                            onClick = onOpenRecordings,
-                            testTag = "settings-recordings",
-                        )
-                    }
-                }
-
-                Section("Yedekleme") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NovaPill(
-                            label = if (state.busy) "Çalışıyor…" else "Yedek al",
-                            onClick = onBackup,
-                            enabled = !state.busy,
-                            accent = true,
-                            testTag = "settings-backup",
-                        )
-                        NovaPill(
-                            label = "Geri yükle",
-                            onClick = onRestore,
-                            enabled = !state.busy,
-                            testTag = "settings-restore",
-                        )
-                    }
-                    Text(
-                        text = "Yedek yalnızca görünüm ve profil adlarını taşır; " +
-                            "kaynak adresleri ve kimlik bilgileri yedeğe girmez.",
-                        style = NovaType.Small.copy(fontSize = 12.sp, color = NovaColors.TextDim),
-                    )
                 }
 
                 state.message?.let { message ->

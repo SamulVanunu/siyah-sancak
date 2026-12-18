@@ -1,5 +1,7 @@
 package dev.anon.novatv.feature.epg
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,10 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -95,7 +95,6 @@ internal fun CompactEpg(
     onWatchChannel: (Channel) -> Unit,
     onWatchCatchup: (Channel, EpgProgram) -> Unit,
     onToggleReminder: (Channel, EpgProgram) -> Unit,
-    onToggleRecording: (Channel, EpgProgram) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var openChannelId by remember { mutableStateOf<Long?>(null) }
@@ -125,7 +124,6 @@ internal fun CompactEpg(
                 onWatchChannel = onWatchChannel,
                 onWatchCatchup = onWatchCatchup,
                 onToggleReminder = onToggleReminder,
-                onToggleRecording = onToggleRecording,
             )
         } else {
             CompactGuideList(
@@ -406,7 +404,6 @@ private fun CompactProgramPage(
     onWatchChannel: (Channel) -> Unit,
     onWatchCatchup: (Channel, EpgProgram) -> Unit,
     onToggleReminder: (Channel, EpgProgram) -> Unit,
-    onToggleRecording: (Channel, EpgProgram) -> Unit,
 ) {
     val channel = row.channel
     val now = state.now
@@ -539,11 +536,9 @@ private fun CompactProgramPage(
                 program = selectedProgram,
                 now = now,
                 reminded = reminderId(channel.id, selectedProgram.startAt) in state.reminderIds,
-                recorded = recordingId(channel.id, selectedProgram.startAt) in state.recordedIds,
                 onWatchChannel = { onWatchChannel(channel) },
                 onWatchCatchup = { onWatchCatchup(channel, selectedProgram) },
                 onToggleReminder = { onToggleReminder(channel, selectedProgram) },
-                onToggleRecording = { onToggleRecording(channel, selectedProgram) },
             )
         }
 
@@ -670,8 +665,7 @@ private fun CompactProgramRow(
 
 /**
  * Seçili programın eylemleri. Koşullar TV program diyalogla birebir aynı:
- * canlı izle, arşiv varsa baştan izle, gelecek programa hatırlatıcı,
- * arşiv dışındaki programa kaydet.
+ * canlı izle, arşiv varsa baştan izle, gelecek programa hatırlatıcı.
  */
 @Composable
 private fun CompactActions(
@@ -679,11 +673,9 @@ private fun CompactActions(
     program: EpgProgram,
     now: Long,
     reminded: Boolean,
-    recorded: Boolean,
     onWatchChannel: () -> Unit,
     onWatchCatchup: () -> Unit,
     onToggleReminder: () -> Unit,
-    onToggleRecording: () -> Unit,
 ) {
     val live = program.startAt <= now && program.endAt > now
     val future = program.startAt > now
@@ -716,14 +708,6 @@ private fun CompactActions(
                 onClick = onToggleReminder,
                 selected = reminded,
                 testTag = "epg-reminder",
-            )
-        }
-        if (!catchup) {
-            NovaPill(
-                label = if (recorded) "Kaydı iptal" else "Kaydet",
-                onClick = onToggleRecording,
-                selected = recorded,
-                testTag = "epg-record",
             )
         }
     }

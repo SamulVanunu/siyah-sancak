@@ -16,36 +16,24 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val appearance: Appearance = Appearance(),
-    val recordingFolder: String? = null,
-    val recordingPath: String = "",
-    val busy: Boolean = false,
     val message: String? = null,
 )
 
 class SettingsViewModel(
     private val preferences: PreferenceStore,
-    recordingPath: String = "",
 ) : ViewModel() {
 
-    private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
 
     val state: StateFlow<SettingsUiState> = combine(
         preferences.appearance,
-        preferences.recordingFolder,
-        combine(busy, message) { busy, message -> busy to message },
-    ) { appearance, folder, status ->
-        SettingsUiState(
-            appearance = appearance,
-            recordingFolder = folder,
-            recordingPath = recordingPath,
-            busy = status.first,
-            message = status.second,
-        )
+        message,
+    ) { appearance, message ->
+        SettingsUiState(appearance = appearance, message = message)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = SettingsUiState(recordingPath = recordingPath),
+        initialValue = SettingsUiState(),
     )
 
     fun setDark(value: Boolean) = update { preferences.setDarkTheme(value) }
@@ -70,15 +58,6 @@ class SettingsViewModel(
         message.value = text
     }
 
-    fun setBusy(value: Boolean) {
-        busy.value = value
-    }
-
-    fun backupFinished(text: String) {
-        busy.value = false
-        message.value = text
-    }
-
     private fun update(block: suspend () -> Unit) {
         viewModelScope.launch {
             runCatching { block() }
@@ -87,8 +66,8 @@ class SettingsViewModel(
     }
 
     companion object {
-        fun factory(preferences: PreferenceStore, recordingPath: String) = viewModelFactory {
-            initializer { SettingsViewModel(preferences, recordingPath) }
+        fun factory(preferences: PreferenceStore) = viewModelFactory {
+            initializer { SettingsViewModel(preferences) }
         }
     }
 }

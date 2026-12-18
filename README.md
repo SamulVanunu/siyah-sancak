@@ -24,11 +24,10 @@ Aynı gövdeden iki uygulama çıkar, yan yana kurulur:
 - Rehber (EPG): TV'de ızgara, telefonda "şimdi/sıradaki" listesi + detay.
   M3U listeleri rehber adresini başlıkta (`url-tvg`) bildirirse ve kullanıcı
   EPG alanını boş bıraktıysa adres otomatik olarak kaynak kaydına işlenir.
-- Film/dizi kütüphanesi, arama, kayıtlar, çoklu ekran (telefon 2, TV 4 kutu).
+- Film/dizi kütüphanesi ve arama.
 - Karakter profilleri: her profilin kendi PIN'i ve yaş sınırı vardır; +18
   içerik sınırı düşük profilde hiç görünmez. Ebeveyn kilidi her sürümde ücretsizdir.
 - Kaynak başına özel `User-Agent` ve `Referer` (bazı paneller varsayılanı kabul etmez).
-- Yedek al / geri yükle — yalnız görünüm ve kadro bilgisi; kaynaklar taşınmaz.
 - Uygulama içi güncelleme: GitHub sürümlerini denetler, APK'yı SHA-256 ile
   doğrular ve sistem kurulum ekranına verir. Sessiz kurulum yoktur.
 
@@ -104,9 +103,9 @@ yapılır. Depoda hiçbir kaynak adresi, kullanıcı adı veya parola bulunmaz.
 |---|---|
 | `mobile` | Telefon kabuğu: `MobileMainActivity`, `MobileNavHost`, güncelleme akışı |
 | `app` | TV kabuğu: `MainActivity`, `NovaNavHost`, Leanback manifesti |
-| `app-common` | Ortak rotalar, Room, senkron, oynatma, kayıt, yedek, grafik |
+| `app-common` | Ortak rotalar, Room, senkron, oynatma, grafik |
 | `core/*` | Veri, kaynak istemcileri (Xtream/M3U/Stalker), ayarlar, EPG, güncelleme |
-| `feature/*` | Canlı, EPG, kütüphane, oynatıcı, kayıt, çoklu ekran, ayarlar |
+| `feature/*` | Canlı, EPG, kütüphane, oynatıcı, kaynaklar, ayarlar |
 | `ui` | `NovaWindow` (Compact/Medium/Expanded), `NovaScaffold`, tema, bileşenler |
 
 Pencere sınıfı genişliğe göredir. Mobil kabuk en fazla `Medium`'da kalır: TV
@@ -134,7 +133,6 @@ kullanıcının girdiği adrese gider. Uygulama hiçbir yere telemetri gönderme
 - Mobil kabuk için instrumented test yok; rota/geri davranışı birim testleri ve
   cihaz turuyla korunuyor.
 - Film oynatıcısından dönüş kütüphaneye iner (detay ekran durumunda).
-- Kayıt silme onaysızdır (TV paritesi).
 
 ## Lisans
 

@@ -1,16 +1,12 @@
 package dev.anon.novatv.app
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -20,12 +16,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.paging.compose.collectAsLazyPagingItems
-import dev.anon.novatv.app.common.BackupManager
 import dev.anon.novatv.app.common.NovaGraph
 import dev.anon.novatv.app.common.ParentalGuardDialog
 import dev.anon.novatv.app.common.PlayerRouteContent
 import dev.anon.novatv.app.common.Routes
-import dev.anon.novatv.app.common.hasDocumentPicker
 import dev.anon.novatv.app.common.rememberParentalGuard
 import dev.anon.novatv.core.model.Channel
 import dev.anon.novatv.core.player.PlaybackController
@@ -43,9 +37,6 @@ import dev.anon.novatv.feature.library.SeriesDetailScreen
 import dev.anon.novatv.feature.library.SeriesDetailViewModel
 import dev.anon.novatv.feature.live.LiveScreen
 import dev.anon.novatv.feature.live.LiveViewModel
-import dev.anon.novatv.feature.multiwall.MultiWallRoutes
-import dev.anon.novatv.feature.multiwall.MultiWallScreen
-import dev.anon.novatv.feature.multiwall.MultiWallViewModel
 import dev.anon.novatv.feature.player.ChannelStreamResolver
 import dev.anon.novatv.feature.player.PlayerRoutes
 import dev.anon.novatv.feature.player.PlayerViewModel
@@ -56,10 +47,6 @@ import dev.anon.novatv.feature.playlists.PlaylistFormViewModel
 import dev.anon.novatv.feature.playlists.PlaylistsRoutes
 import dev.anon.novatv.feature.playlists.PlaylistsScreen
 import dev.anon.novatv.feature.playlists.PlaylistsViewModel
-import dev.anon.novatv.feature.recordings.RecordingPlayerRoutes
-import dev.anon.novatv.feature.recordings.RecordingsRoutes
-import dev.anon.novatv.feature.recordings.RecordingsScreen
-import dev.anon.novatv.feature.recordings.RecordingsViewModel
 import dev.anon.novatv.feature.settings.ProfileViewModel
 import dev.anon.novatv.feature.settings.ProfilesScreen
 import dev.anon.novatv.feature.settings.SearchScreen
@@ -68,10 +55,8 @@ import dev.anon.novatv.feature.settings.SettingsRoutes
 import dev.anon.novatv.feature.settings.SettingsScreen
 import dev.anon.novatv.feature.settings.SettingsViewModel
 import dev.anon.novatv.ui.layout.NovaWindow
-import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 @Composable
 fun NovaNavHost(graph: NovaGraph) {
@@ -128,8 +113,6 @@ fun NovaNavHost(graph: NovaGraph) {
                 onOpenPlaylists = { navController.navigate(PlaylistsRoutes.LIST) },
                 onOpenGuide = { navController.navigate(EpgRoutes.of()) },
                 onOpenLibrary = { navController.navigate(LibraryRoutes.ROUTE) },
-                onOpenRecordings = { navController.navigate(RecordingsRoutes.ROUTE) },
-                onOpenMultiwall = { navController.navigate(MultiWallRoutes.of(4)) },
                 onOpenSearch = { navController.navigate(SettingsRoutes.SEARCH) },
                 onOpenSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
                 window = NovaWindow.Expanded,
@@ -152,8 +135,6 @@ fun NovaNavHost(graph: NovaGraph) {
                     repository = graph.epg,
                     preferences = graph.preferences,
                     reminders = reminders,
-                    recordingStore = graph.recordings,
-                    recordingScheduler = graph.recordingScheduler,
                 ),
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -180,7 +161,6 @@ fun NovaNavHost(graph: NovaGraph) {
                     }
                 },
                 onToggleReminder = viewModel::toggleReminder,
-                onToggleRecording = viewModel::toggleRecording,
                 window = NovaWindow.Expanded,
             )
         }
@@ -249,104 +229,6 @@ fun NovaNavHost(graph: NovaGraph) {
                 onToggleFavorite = viewModel::toggleFavorite,
                 onBack = { navController.popBackStack() },
                 window = NovaWindow.Expanded,
-            )
-        }
-
-        composable(
-            route = MultiWallRoutes.PATTERN,
-            arguments = listOf(
-                navArgument(MultiWallRoutes.ARG_COUNT) {
-                    type = NavType.IntType
-                    defaultValue = 4
-                },
-            ),
-        ) { entry ->
-            val count = entry.arguments?.getInt(MultiWallRoutes.ARG_COUNT) ?: 4
-            val viewModel: MultiWallViewModel = viewModel(
-                factory = MultiWallViewModel.factory(graph.channels, graph.streamResolver, count),
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            MultiWallScreen(
-                state = state,
-                onLayout = viewModel::setLayout,
-                onFocus = viewModel::focus,
-                onOpenPicker = viewModel::openPicker,
-                onClosePicker = viewModel::closePicker,
-                onQuery = viewModel::setQuery,
-                onAssign = viewModel::assign,
-                onClear = viewModel::clearPane,
-                onBack = {
-                    if (!navController.popBackStack()) navController.navigate(Routes.LIVE)
-                },
-                window = NovaWindow.Expanded,
-            )
-        }
-
-        composable(RecordingsRoutes.ROUTE) {
-            val viewModel: RecordingsViewModel = viewModel(
-                factory = RecordingsViewModel.factory(
-                    store = graph.recordings,
-                    scheduler = graph.recordingScheduler,
-                    storage = graph.recordingStorage,
-                ),
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            RecordingsScreen(
-                state = state,
-                onPlay = { entry ->
-                    if (entry.filePath != null) {
-                        navController.navigate(RecordingPlayerRoutes.of(entry.id))
-                    }
-                },
-                onCancel = viewModel::cancel,
-                onDelete = viewModel::delete,
-                onRefresh = viewModel::refresh,
-                onBack = {
-                    if (!navController.popBackStack()) navController.navigate(Routes.LIVE)
-                },
-                window = NovaWindow.Expanded,
-            )
-        }
-
-        composable(
-            route = RecordingPlayerRoutes.PATTERN,
-            arguments = listOf(
-                navArgument(RecordingPlayerRoutes.ARG_ID) { type = NavType.StringType },
-            ),
-        ) { entry ->
-            val recordingId = entry.arguments?.getString(RecordingPlayerRoutes.ARG_ID).orEmpty()
-            val recording = remember(recordingId) { graph.recordings.entry(recordingId) }
-            val controller = rememberPlayerController()
-            val viewModel: PlayerViewModel = viewModel(
-                factory = PlayerViewModel.factory(
-                    playbackController = controller,
-                    repository = graph.channels,
-                    resolver = channelResolver,
-                    preferenceStore = graph.preferences,
-                    epg = graph.epg,
-                ),
-            )
-            LaunchedEffect(recordingId) {
-                val path = recording?.filePath
-                if (path == null) {
-                    navController.popBackStack()
-                    return@LaunchedEffect
-                }
-                viewModel.openVod(
-                    VodRequest(
-                        title = recording.title,
-                        resolve = {
-                            dev.anon.novatv.core.sync.ResolvedStream(
-                                url = Uri.fromFile(File(path)).toString(),
-                            )
-                        },
-                    ),
-                )
-            }
-            PlayerRouteContent(
-                controller = controller,
-                viewModel = viewModel,
-                onBack = { navController.popBackStack() },
             )
         }
 
@@ -536,30 +418,10 @@ fun NovaNavHost(graph: NovaGraph) {
 
         composable(SettingsRoutes.SETTINGS) {
             val context = LocalContext.current
-            val scope = rememberCoroutineScope()
             val viewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(
-                    preferences = graph.preferences,
-                    recordingPath = graph.recordingStorage.directory().absolutePath,
-                ),
+                factory = SettingsViewModel.factory(preferences = graph.preferences),
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
-            val backupLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.CreateDocument("application/json"),
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.setBusy(true)
-                    scope.launch { viewModel.backupFinished(graph.backup.backup(uri)) }
-                }
-            }
-            val restoreLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.OpenDocument(),
-            ) { uri ->
-                if (uri != null) {
-                    viewModel.setBusy(true)
-                    scope.launch { viewModel.backupFinished(graph.backup.restore(uri)) }
-                }
-            }
             SettingsScreen(
                 state = state,
                 onDark = viewModel::setDark,
@@ -584,25 +446,8 @@ fun NovaNavHost(graph: NovaGraph) {
                     }
                 },
                 onSleepMinutes = viewModel::setSleepMinutes,
-                onBackup = {
-                    if (hasDocumentPicker(context)) {
-                        backupLauncher.launch(BackupManager.FILE_NAME)
-                    } else {
-                        viewModel.setBusy(true)
-                        scope.launch { viewModel.backupFinished(graph.backup.backup(null)) }
-                    }
-                },
-                onRestore = {
-                    if (hasDocumentPicker(context)) {
-                        restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                    } else {
-                        viewModel.setBusy(true)
-                        scope.launch { viewModel.backupFinished(graph.backup.restore(null)) }
-                    }
-                },
                 onProfiles = { navController.navigate(SettingsRoutes.PROFILES) },
                 onSearch = { navController.navigate(SettingsRoutes.SEARCH) },
-                onOpenRecordings = { navController.navigate(RecordingsRoutes.ROUTE) },
                 onBack = {
                     if (!navController.popBackStack()) navController.navigate(Routes.LIVE)
                 },

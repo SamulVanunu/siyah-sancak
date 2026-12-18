@@ -3,9 +3,6 @@ package dev.anon.novatv.app.common
 import android.content.Context
 import androidx.work.WorkManager
 import dev.anon.novatv.core.database.NovaDatabase
-import dev.anon.novatv.core.recording.RecordingScheduler
-import dev.anon.novatv.core.recording.RecordingStorage
-import dev.anon.novatv.core.recording.RecordingStore
 import dev.anon.novatv.core.settings.CredentialStore
 import dev.anon.novatv.core.settings.EncryptedCredentialStore
 import dev.anon.novatv.core.settings.PreferenceStore
@@ -45,20 +42,6 @@ class NovaGraph(context: Context) {
     }
     val profiles: RoomProfileRepository by lazy { RoomProfileRepository(database, preferences) }
     val search: SearchRepository by lazy { SearchRepository(database, preferences) }
-
-    val backup: BackupManager by lazy { BackupManager(appContext, preferences, profiles) }
-
-    val recordings: RecordingStore by lazy { RecordingStore(appContext) }
-    val recordingStorage: RecordingStorage by lazy { RecordingStorage(appContext) }
-    val recordingScheduler: RecordingScheduler by lazy {
-        RecordingScheduler(
-            context = appContext,
-            store = recordings,
-            serviceClass = RecordingService::class.java,
-            receiverClass = RecordingReceiver::class.java,
-            storage = recordingStorage,
-        )
-    }
 
     val syncEngine: SyncEngine by lazy {
         SyncEngine(database, playlists, registry, library = library, epg = epg)

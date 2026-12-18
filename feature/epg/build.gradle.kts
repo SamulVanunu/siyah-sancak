@@ -37,7 +37,6 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:sync"))
     implementation(project(":core:settings"))
-    implementation(project(":core:recording"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
