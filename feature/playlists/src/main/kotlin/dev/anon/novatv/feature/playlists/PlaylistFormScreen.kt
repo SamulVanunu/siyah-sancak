@@ -64,6 +64,8 @@ fun PlaylistFormScreen(
     onSave: () -> Unit,
     onBack: () -> Unit,
     onSaved: (Long) -> Unit = {},
+    onCode: (String) -> Unit = {},
+    onResolveCode: () -> Unit = {},
     window: NovaWindow = NovaWindow.Expanded,
     modifier: Modifier = Modifier,
 ) {
@@ -87,6 +89,8 @@ fun PlaylistFormScreen(
                 onTest = onTest,
                 onSave = onSave,
                 onBack = onBack,
+                onCode = onCode,
+                onResolveCode = onResolveCode,
                 modifier = modifier,
             )
         }
@@ -105,6 +109,8 @@ fun PlaylistFormScreen(
             onTest = onTest,
             onSave = onSave,
             onBack = onBack,
+            onCode = onCode,
+            onResolveCode = onResolveCode,
             modifier = modifier,
         )
     }
@@ -130,6 +136,8 @@ private fun TvPlaylistForm(
     onTest: () -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
+    onCode: (String) -> Unit,
+    onResolveCode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NovaBackground(modifier = modifier) {
@@ -160,6 +168,33 @@ private fun TvPlaylistForm(
                     Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                         FormSection(modifier = Modifier.width(550.dp)) {
                             NovaLabel("Bağlantı")
+
+                            if (state.codeEnabled) {
+                                NovaTextFieldTheme {
+                                    Row(
+                                        verticalAlignment = androidx.compose.ui.Alignment.Bottom,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            FormField(
+                                                value = state.code,
+                                                onValueChange = onCode,
+                                                label = "Kod (isteğe bağlı)",
+                                                placeholder = "Sağlayıcının verdiği kod",
+                                                testTag = "field-code",
+                                                next = false,
+                                            )
+                                        }
+                                        NovaPill(
+                                            label = if (state.resolving) "Çözülüyor…" else "Kodu çöz",
+                                            onClick = onResolveCode,
+                                            enabled = state.canResolve,
+                                            accent = state.provisionCode == null,
+                                            testTag = "resolve-code",
+                                        )
+                                    }
+                                }
+                            }
 
                             Row(
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

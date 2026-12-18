@@ -74,6 +74,8 @@ internal fun CompactPlaylistForm(
     onTest: () -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
+    onCode: (String) -> Unit = {},
+    onResolveCode: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val spacing = rememberNovaSpacing()
@@ -112,6 +114,28 @@ internal fun CompactPlaylistForm(
 
                 CompactFormSection {
                     NovaLabel("Bağlantı")
+                    if (state.codeEnabled) {
+                        NovaTextFieldTheme {
+                            CompactFormField(
+                                value = state.code,
+                                onValueChange = onCode,
+                                label = "Kod (isteğe bağlı)",
+                                placeholder = "Sağlayıcının verdiği kod",
+                                testTag = "field-code",
+                                next = false,
+                            )
+                        }
+                        NovaPill(
+                            label = if (state.resolving) "Çözülüyor…" else "Kodu çöz",
+                            onClick = onResolveCode,
+                            enabled = state.canResolve,
+                            accent = state.provisionCode == null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = CompactControlHeight),
+                            testTag = "resolve-code",
+                        )
+                    }
                     CompactTypeSelector(type = state.type, onType = onType)
                     NovaTextFieldTheme {
                         CompactFormField(

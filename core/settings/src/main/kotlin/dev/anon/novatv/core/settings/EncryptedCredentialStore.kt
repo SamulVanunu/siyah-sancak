@@ -35,7 +35,18 @@ class EncryptedCredentialStore(
             .remove(userKey(playlistId))
             .remove(passKey(playlistId))
             .remove(sourceUrlKey(playlistId))
+            .remove(codeKey(playlistId))
             .apply()
+    }
+
+    override suspend fun putProvisionCode(playlistId: Long, code: String?) = withContext(Dispatchers.IO) {
+        val edit = prefs.edit()
+        if (code.isNullOrBlank()) edit.remove(codeKey(playlistId)) else edit.putString(codeKey(playlistId), code)
+        edit.apply()
+    }
+
+    override suspend fun getProvisionCode(playlistId: Long): String? = withContext(Dispatchers.IO) {
+        prefs.getString(codeKey(playlistId), null)
     }
 
     override suspend fun putSourceUrl(playlistId: Long, url: String) = withContext(Dispatchers.IO) {
@@ -53,6 +64,7 @@ class EncryptedCredentialStore(
     private fun userKey(id: Long) = "playlist_${id}_user"
     private fun passKey(id: Long) = "playlist_${id}_pass"
     private fun sourceUrlKey(id: Long) = "playlist_${id}_source"
+    private fun codeKey(id: Long) = "playlist_${id}_code"
 
     private fun openOrRecover(context: Context, fileName: String): SharedPreferences =
         runCatching { create(context, fileName) }.getOrElse { error ->

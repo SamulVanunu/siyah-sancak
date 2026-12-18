@@ -12,6 +12,7 @@ class InMemoryCredentialStore : CredentialStore {
 
     private val credentials = ConcurrentHashMap<Long, Credentials>()
     private val sourceUrls = ConcurrentHashMap<Long, String>()
+    private val codes = ConcurrentHashMap<Long, String>()
 
     override suspend fun put(playlistId: Long, credentials: Credentials) {
         this.credentials[playlistId] = credentials
@@ -22,7 +23,14 @@ class InMemoryCredentialStore : CredentialStore {
     override suspend fun remove(playlistId: Long) {
         credentials.remove(playlistId)
         sourceUrls.remove(playlistId)
+        codes.remove(playlistId)
     }
+
+    override suspend fun putProvisionCode(playlistId: Long, code: String?) {
+        if (code.isNullOrBlank()) codes.remove(playlistId) else codes[playlistId] = code
+    }
+
+    override suspend fun getProvisionCode(playlistId: Long): String? = codes[playlistId]
 
     override suspend fun putSourceUrl(playlistId: Long, url: String) {
         sourceUrls[playlistId] = url

@@ -12,6 +12,10 @@ android {
 
     defaultConfig {
         minSdk = 23
+        // Kodla kaynak ekleme sunucusu. Boşsa özellik gizli kalır.
+        // Örnek: ./gradlew assembleRelease -Psiyahsancak.provisionUrl=https://ornek.hf.space/kod
+        val provisionUrl = (project.findProperty("siyahsancak.provisionUrl") as String?).orEmpty()
+        buildConfigField("String", "PROVISION_URL", "\"${provisionUrl.replace("\"", "")}\"")
     }
 
     compileOptions {
@@ -21,6 +25,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {

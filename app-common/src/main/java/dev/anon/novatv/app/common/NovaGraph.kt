@@ -6,7 +6,10 @@ import dev.anon.novatv.core.database.NovaDatabase
 import dev.anon.novatv.core.settings.CredentialStore
 import dev.anon.novatv.core.settings.EncryptedCredentialStore
 import dev.anon.novatv.core.settings.PreferenceStore
+import dev.anon.novatv.core.network.NovaHttp
+import dev.anon.novatv.core.source.ProvisionResolver
 import dev.anon.novatv.core.source.SourceAdapterRegistry
+import dev.anon.novatv.core.source.SourceProvisioner
 import dev.anon.novatv.core.source.m3u.M3uFactory
 import dev.anon.novatv.core.source.stalker.StalkerFactory
 import dev.anon.novatv.core.source.xstream.XtreamFactory
@@ -43,8 +46,18 @@ class NovaGraph(context: Context) {
     val profiles: RoomProfileRepository by lazy { RoomProfileRepository(database, preferences) }
     val search: SearchRepository by lazy { SearchRepository(database, preferences) }
 
+    /**
+     * Kod sunucusu: `gradle.properties`'te (ya da `-P` ile)
+     * `siyahsancak.provisionUrl` verilirse açılır; boşsa "Kod ile ekle" gizli.
+     */
+    val provisioning: SourceProvisioner? by lazy {
+        BuildConfig.PROVISION_URL.takeIf { it.isNotBlank() }?.let { url ->
+            ProvisionResolver(url, NovaHttp.client())
+        }
+    }
+
     val syncEngine: SyncEngine by lazy {
-        SyncEngine(database, playlists, registry, library = library, epg = epg)
+        SyncEngine(database, playlists, registry, library = library, epg = epg, provisioning = provisioning)
     }
 
     // WorkManager yalnızca ilk ihtiyaçta kurulur; Application yapılandırmasıyla döngüye girmez.

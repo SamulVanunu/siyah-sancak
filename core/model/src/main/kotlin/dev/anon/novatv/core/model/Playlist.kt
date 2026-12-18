@@ -22,4 +22,9 @@ data class Playlist(
     val syncIntervalHours: Int = 24,
     /** Son senkron hatasının kullanıcıya gösterilebilir, arındırılmış metni. */
     val lastError: String? = null,
+    /**
+     * Kaynak bir kodla eklendiyse o kod. Room'a yazılmaz; şifreli depoda durur
+     * ve yalnız [dev.anon.novatv.core.sync.PlaylistRepository.load] doldurur.
+     */
+    val provisionCode: String? = null,
 )
