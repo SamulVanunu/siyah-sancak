@@ -87,7 +87,31 @@ class PlaybackControllerTest {
         val failed = PlaybackErrorPolicy.map(error)
 
         assertTrue(failed.retryable)
-        assertEquals("HTTP 404 Not Found", failed.reason)
+        assertEquals("Yayın sunucuda bulunamadı (HTTP 404); kanal kaldırılmış olabilir.", failed.reason)
+    }
+
+    @Test
+    fun httpReasonsTellTheUserWhatToDo() {
+        assertTrue(PlaybackErrorPolicy.httpReason(401).contains("izleme sınırı"))
+        assertTrue(PlaybackErrorPolicy.httpReason(403).contains("HTTP 403"))
+        assertTrue(PlaybackErrorPolicy.httpReason(502).contains("yeniden deneyin"))
+        assertEquals("Sunucu yayını reddetti (HTTP 418).", PlaybackErrorPolicy.httpReason(418))
+    }
+
+    @Test
+    fun blockedHostAdvisesSecureDns() {
+        val error = PlaybackException(
+            "Unable to resolve host",
+            HttpDataSource.HttpDataSourceException(
+                java.io.IOException(java.net.UnknownHostException("ip02.xyz")),
+                DataSpec(Uri.parse("http://ip02.xyz/live/1.ts")),
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                HttpDataSource.HttpDataSourceException.TYPE_OPEN,
+            ),
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        )
+
+        assertTrue(PlaybackErrorPolicy.map(error).reason.contains("Güvenli DNS"))
     }
 
     @Test

@@ -123,7 +123,7 @@ class SyncEngine(
             db.playlistDao().setLastError(playlistId, null)
             throw e
         } catch (e: Exception) {
-            finish(playlistId, SyncState.FAILED, e.message ?: e::class.simpleName)
+            finish(playlistId, SyncState.FAILED, friendlySyncError(e))
         }
     }
 

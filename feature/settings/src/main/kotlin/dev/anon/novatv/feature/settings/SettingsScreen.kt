@@ -2,6 +2,10 @@ package dev.anon.novatv.feature.settings
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import dev.anon.novatv.core.network.DnsMode
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,6 +51,8 @@ fun SettingsScreen(
     onAutoFrameRate: (Boolean) -> Unit,
     onAutoStart: (Boolean) -> Unit,
     onSleepMinutes: (Int) -> Unit,
+    onDnsMode: (DnsMode) -> Unit = {},
+    onClearCrash: () -> Unit = {},
     onProfiles: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -79,6 +85,8 @@ fun SettingsScreen(
             onAutoStart = onAutoStart,
             showAutoStart = showAutoStart,
             onSleepMinutes = onSleepMinutes,
+            onDnsMode = onDnsMode,
+            onClearCrash = onClearCrash,
             onProfiles = onProfiles,
             onSearch = onSearch,
             onBack = onBack,
@@ -97,6 +105,8 @@ fun SettingsScreen(
             onAutoStart = onAutoStart,
             showAutoStart = showAutoStart,
             onSleepMinutes = onSleepMinutes,
+            onDnsMode = onDnsMode,
+            onClearCrash = onClearCrash,
             onProfiles = onProfiles,
             onSearch = onSearch,
             onBack = onBack,
@@ -122,6 +132,8 @@ private fun TvSettings(
     onAutoFrameRate: (Boolean) -> Unit,
     onAutoStart: (Boolean) -> Unit,
     onSleepMinutes: (Int) -> Unit,
+    onDnsMode: (DnsMode) -> Unit,
+    onClearCrash: () -> Unit,
     onProfiles: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -282,6 +294,47 @@ private fun TvSettings(
                     }
                 }
 
+                Section("Ağ") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Güvenli DNS",
+                            style = NovaType.Small,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        )
+                        DnsMode.entries.forEach { mode ->
+                            NovaPill(
+                                label = mode.label,
+                                onClick = { onDnsMode(mode) },
+                                selected = state.dnsMode == mode,
+                                testTag = "settings-dns-${mode.name}",
+                            )
+                        }
+                    }
+                    Text(
+                        text = DNS_HINT,
+                        style = NovaType.Small.copy(fontSize = 12.sp, color = NovaColors.TextDim),
+                    )
+                }
+
+                state.crashReport?.let { report ->
+                    Section("Son çökme") {
+                        CrashReportText(report)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val clipboard = LocalClipboardManager.current
+                            NovaPill(
+                                label = "Kopyala",
+                                onClick = { clipboard.setText(AnnotatedString(report)) },
+                                testTag = "settings-crash-copy",
+                            )
+                            NovaPill(
+                                label = "Sil",
+                                onClick = onClearCrash,
+                                testTag = "settings-crash-clear",
+                            )
+                        }
+                    }
+                }
+
                 state.message?.let { message ->
                     Text(
                         text = message,
@@ -303,3 +356,19 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 internal val SLEEP_OPTIONS = listOf(0, 15, 30, 60, 90)
+
+internal const val DNS_HINT =
+    "Engelli adresleri VPN'siz açmak için. Adres yine açılmazsa engel IP düzeyindedir; VPN gerekir."
+
+/** Çökme kaydının ilk satırları: neden ve ilk yığın çerçeveleri yeter. */
+@Composable
+internal fun CrashReportText(report: String) {
+    Text(
+        text = report.lineSequence().take(CRASH_PREVIEW_LINES).joinToString("\n"),
+        style = NovaType.Small.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp),
+        maxLines = CRASH_PREVIEW_LINES,
+        modifier = Modifier.testTag("settings-crash-text"),
+    )
+}
+
+private const val CRASH_PREVIEW_LINES = 14

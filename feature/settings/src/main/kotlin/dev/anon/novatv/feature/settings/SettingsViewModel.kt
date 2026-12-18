@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.anon.novatv.core.network.DnsMode
 import dev.anon.novatv.core.settings.Appearance
+import dev.anon.novatv.core.settings.CrashLog
 import dev.anon.novatv.core.settings.PreferenceStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,20 +18,32 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val appearance: Appearance = Appearance(),
+    val dnsMode: DnsMode = DnsMode.DEFAULT,
+    /** Son çökmenin metni; yoksa `null` ve bölüm gizli. */
+    val crashReport: String? = null,
     val message: String? = null,
 )
 
 class SettingsViewModel(
     private val preferences: PreferenceStore,
+    private val crashLog: CrashLog? = null,
 ) : ViewModel() {
 
     private val message = MutableStateFlow<String?>(null)
+    private val crashReport = MutableStateFlow(crashLog?.read())
 
     val state: StateFlow<SettingsUiState> = combine(
         preferences.appearance,
+        preferences.dnsMode,
         message,
-    ) { appearance, message ->
-        SettingsUiState(appearance = appearance, message = message)
+        crashReport,
+    ) { appearance, dns, message, crash ->
+        SettingsUiState(
+            appearance = appearance,
+            dnsMode = DnsMode.from(dns),
+            crashReport = crash,
+            message = message,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -54,6 +68,13 @@ class SettingsViewModel(
         preferences.setEpgWindowDays(value.coerceIn(1, 7))
     }
 
+    fun setDnsMode(mode: DnsMode) = update { preferences.setDnsMode(mode.name) }
+
+    fun clearCrashReport() {
+        crashLog?.clear()
+        crashReport.value = null
+    }
+
     fun setMessage(text: String?) {
         message.value = text
     }
@@ -66,8 +87,8 @@ class SettingsViewModel(
     }
 
     companion object {
-        fun factory(preferences: PreferenceStore) = viewModelFactory {
-            initializer { SettingsViewModel(preferences) }
+        fun factory(preferences: PreferenceStore, crashLog: CrashLog? = null) = viewModelFactory {
+            initializer { SettingsViewModel(preferences, crashLog) }
         }
     }
 }

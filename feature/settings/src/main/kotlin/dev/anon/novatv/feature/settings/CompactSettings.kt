@@ -1,5 +1,8 @@
 package dev.anon.novatv.feature.settings
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import dev.anon.novatv.core.network.DnsMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -63,6 +66,8 @@ internal fun CompactSettings(
     onAutoStart: (Boolean) -> Unit,
     showAutoStart: Boolean = true,
     onSleepMinutes: (Int) -> Unit,
+    onDnsMode: (DnsMode) -> Unit = {},
+    onClearCrash: () -> Unit = {},
     onProfiles: () -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit,
@@ -205,6 +210,58 @@ internal fun CompactSettings(
                                     testTag = "settings-sleep-$minutes",
                                 )
                             }
+                        }
+                    }
+                }
+
+                item(key = "network") {
+                    CompactSettingsCard {
+                        NovaLabel("Ağ")
+                        Text(
+                            text = "Güvenli DNS",
+                            style = NovaType.Small.copy(color = NovaColors.TextMuted),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DnsMode.entries.forEach { mode ->
+                                CompactSettingPill(
+                                    label = mode.label,
+                                    onClick = { onDnsMode(mode) },
+                                    selected = state.dnsMode == mode,
+                                    testTag = "settings-dns-${mode.name}",
+                                )
+                            }
+                        }
+                        Text(
+                            text = DNS_HINT,
+                            style = NovaType.Small.copy(fontSize = 12.sp, color = NovaColors.TextDim),
+                        )
+                    }
+                }
+
+                state.crashReport?.let { report ->
+                    item(key = "crash") {
+                        CompactSettingsCard {
+                            NovaLabel("Son çökme")
+                            CrashReportText(report)
+                            val clipboard = LocalClipboardManager.current
+                            CompactSettingPill(
+                                label = "Kopyala",
+                                onClick = { clipboard.setText(AnnotatedString(report)) },
+                                fillWidth = true,
+                                testTag = "settings-crash-copy",
+                            )
+                            CompactSettingPill(
+                                label = "Sil",
+                                onClick = onClearCrash,
+                                fillWidth = true,
+                                testTag = "settings-crash-clear",
+                            )
                         }
                     }
                 }

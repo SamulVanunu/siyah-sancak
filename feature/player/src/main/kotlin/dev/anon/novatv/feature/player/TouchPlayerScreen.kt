@@ -1,12 +1,13 @@
 package dev.anon.novatv.feature.player
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,17 +17,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +50,6 @@ import dev.anon.novatv.ui.component.NovaBadge
 import dev.anon.novatv.ui.component.NovaIcon
 import dev.anon.novatv.ui.component.NovaIcons
 import dev.anon.novatv.ui.component.NovaLabel
-import dev.anon.novatv.ui.component.NovaRule
 import dev.anon.novatv.ui.component.NovaTapSurface
 import dev.anon.novatv.ui.theme.NovaColors
 import dev.anon.novatv.ui.theme.NovaType
@@ -155,9 +152,14 @@ fun TouchPlayerScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
+        // Hata ekranı açıkken oynatıcı kontrolleri çizilmez: ikisi üst üste
+        // biniyor, hata metni düğmelerin altında okunmuyordu. Hata ekranının
+        // kendi "Yeniden dene" ve "Kanallar" düğmeleri var.
+        val failed = state.playback is PlaybackState.Failed
+
         // Tam ekran dokunma perdesi: video üstüne dokunma OSD'yi açar/kapar.
         // OSD'den önce çizilir; OSD düğmeleri üstte kalır, dokunma onlara düşmez.
-        if (!pickerOpen) {
+        if (!pickerOpen && !failed) {
             NovaTapSurface(
                 onClick = onToggleOsd,
                 modifier = Modifier
@@ -200,12 +202,12 @@ fun TouchPlayerScreen(
             }
             // Rehber satırı: kontrol takımı görünürken yayının adını gösterir.
             // Kalıcı yazı videoyu perdelediği için OSD'yle birlikte gelir.
-            if (state.osdVisible && state.now != null) {
+            if (state.osdVisible && state.now != null && !failed) {
                 GuideCaption(now = state.now, next = state.next)
             }
         }
 
-        if (state.osdVisible && !pickerOpen) {
+        if (state.osdVisible && !pickerOpen && !failed) {
             TouchOsd(
                 state = state,
                 playing = playing,

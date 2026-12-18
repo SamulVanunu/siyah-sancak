@@ -163,6 +163,18 @@ class SyncEngineTest {
     }
 
     @Test
+    fun blockedHostGetsActionableMessage() = runTest {
+        seedPlaylist(db)
+        credentials.put(1, demoCredentials())
+        fake.authFailure = java.net.UnknownHostException("Unable to resolve host \"ip02.xyz\"")
+
+        assertEquals(SyncState.FAILED, engine.sync(1))
+
+        val error = db.playlistDao().byId(1)!!.lastError.orEmpty()
+        assert(error.contains("Güvenli DNS")) { error }
+    }
+
+    @Test
     fun syncFailureReasonNeverLeaksUrlOrCredentials() = runTest {
         seedPlaylist(db)
         credentials.put(1, demoCredentials())

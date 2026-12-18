@@ -28,10 +28,12 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:network"))
 
     api(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.exoplayer.dash)
+    implementation(libs.media3.datasource.okhttp)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)

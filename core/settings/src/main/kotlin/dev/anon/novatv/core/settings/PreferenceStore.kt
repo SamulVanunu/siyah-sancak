@@ -71,6 +71,15 @@ class PreferenceStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSleepMinutes(minutes: Int) = dataStore.edit { it[SLEEP_MINUTES] = minutes }
 
+    /**
+     * Ad çözümleme kipi (`SYSTEM`, `CLOUDFLARE`, `GOOGLE`); `null` = varsayılan.
+     * Değerin anlamı `core:network`'teki `DnsMode`'dadır; burada düz ad tutulur
+     * ki ayarlar modülü ağ katmanına bağlanmasın.
+     */
+    val dnsMode: Flow<String?> = dataStore.data.map { it[DNS_MODE] }
+
+    suspend fun setDnsMode(name: String) = dataStore.edit { it[DNS_MODE] = name }
+
     /** Rehber senkronunun kaynak başına son başarılı zamanı. */
     fun epgLastSync(playlistId: Long): Flow<Long?> =
         dataStore.data.map { it[longPreferencesKey("epg_last_sync_$playlistId")] }
@@ -104,6 +113,7 @@ class PreferenceStore(private val dataStore: DataStore<Preferences>) {
         private val AUTO_START = booleanPreferencesKey("system_auto_start")
         private val SLEEP_MINUTES = intPreferencesKey("system_sleep_minutes")
         private val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
+        private val DNS_MODE = androidx.datastore.preferences.core.stringPreferencesKey("network_dns_mode")
 
         fun create(context: Context): PreferenceStore =
             PreferenceStore(context.applicationContext.novaPreferences)
