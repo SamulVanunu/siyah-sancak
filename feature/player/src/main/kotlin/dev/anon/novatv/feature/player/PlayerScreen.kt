@@ -1,5 +1,7 @@
 package dev.anon.novatv.feature.player
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,10 +21,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.StateFlow
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
@@ -291,7 +291,8 @@ fun PlayerScreen(
             )
         }
 
-        if (state.osdVisible && !inPip) {
+        // Hata ekranıyla üst üste binmesin; hata ekranının kendi düğmeleri var.
+        if (state.osdVisible && !inPip && state.playback !is PlaybackState.Failed) {
             PlayerOsd(
                 state = state,
                 onBackToChannels = onBackToChannels,

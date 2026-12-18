@@ -14,8 +14,13 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.datasource.HttpDataSource
+import dev.anon.novatv.core.network.NovaDns
+import dev.anon.novatv.core.network.NovaHttp
+import okhttp3.OkHttpClient
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -96,7 +101,11 @@ internal object PlaybackErrorPolicy {
     private fun reason(error: PlaybackException): String {
         val cause = error.cause
         if (cause is HttpDataSource.InvalidResponseCodeException) {
-            return "HTTP ${cause.responseCode} ${cause.responseMessage.orEmpty()}".trim()
+            return httpReason(cause.responseCode)
+        }
+        if (hasCause<UnknownHostException>(cause)) {
+            return "Sunucu adresi çözülemedi; adres engelli olabilir. " +
+                "Ayarlar'dan Güvenli DNS'i açın ya da VPN kullanın."
         }
         // Media3'ün İngilizce/teknik metni yerine ne olduğunu söyleyen kısa
         // Türkçe karşılık; tanınmayan kodlarda ham mesaja düşülür.
@@ -160,6 +169,27 @@ internal object PlaybackErrorPolicy {
         return cause?.message?.takeIf { it.isNotBlank() }
             ?: error.message?.takeIf { it.isNotBlank() }
             ?: "Oynatma hatası"
+    }
+
+    /** Sağlayıcının HTTP yanıtını ne yapılacağını söyleyen bir cümleye çevirir. */
+    internal fun httpReason(code: Int): String = when (code) {
+        401, 403 -> "Sağlayıcı yayını reddetti (HTTP $code). Aynı anda izleme sınırı " +
+            "dolmuş olabilir ya da sağlayıcı bu ağı (VPN, başka ülke) kabul etmiyor."
+        404 -> "Yayın sunucuda bulunamadı (HTTP 404); kanal kaldırılmış olabilir."
+        429 -> "Sağlayıcı çok fazla istek aldı (HTTP 429); biraz bekleyip yeniden deneyin."
+        in 500..599 -> "Sağlayıcının sunucusu hata verdi (HTTP $code); biraz sonra yeniden deneyin."
+        else -> "Sunucu yayını reddetti (HTTP $code)."
+    }
+
+    private inline fun <reified T : Throwable> hasCause(cause: Throwable?): Boolean {
+        var current = cause
+        var depth = 0
+        while (current != null && depth < 8) {
+            if (current is T) return true
+            current = current.cause
+            depth++
+        }
+        return false
     }
 
     /**
@@ -558,11 +588,26 @@ class PlaybackController(private val context: Context) {
 
     private fun loadErrorPolicy() = DefaultLoadErrorHandlingPolicy(RETRY_COUNT)
 
+    /**
+     * Oynatıcı da uygulamanın OkHttp istemcisini kullanır: Güvenli DNS
+     * ([NovaDns]) kanal listesinde olduğu gibi yayında da geçerli olsun.
+     * OkHttp http↔https yönlendirmelerini kendiliğinden izler.
+     */
+    private val httpClient: OkHttpClient by lazy {
+        NovaHttp.client().newBuilder()
+            .connectTimeout(CONNECT_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+            .readTimeout(READ_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+            .build()
+    }
+
     internal fun dataSourceFactory(headers: Map<String, String>): DataSource.Factory {
-        val http = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
-            .setReadTimeoutMs(READ_TIMEOUT_MS)
+        val http = OkHttpDataSource.Factory(httpClient)
+        // Eski HttpURLConnection yolu cihazın "Dalvik/…" kimliğini gönderiyordu;
+        // bazı paneller "okhttp/…" kimliğini reddeder. Kaynak kendi User-Agent'ını
+        // verdiyse o geçerli.
+        if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
+            System.getProperty("http.agent")?.takeIf { it.isNotBlank() }?.let(http::setUserAgent)
+        }
         if (headers.isNotEmpty()) http.setDefaultRequestProperties(headers)
         // Kayıtlar ve indirilen dosyalar file:// ile açılır; HTTP fabrikası
         // yalnızca http(s) içindir, diğer şemaları DefaultDataSource çözer.

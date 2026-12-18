@@ -3,6 +3,7 @@ package dev.anon.novatv.app.common
 import android.content.Context
 import androidx.work.WorkManager
 import dev.anon.novatv.core.database.NovaDatabase
+import dev.anon.novatv.core.settings.CrashLog
 import dev.anon.novatv.core.settings.CredentialStore
 import dev.anon.novatv.core.settings.EncryptedCredentialStore
 import dev.anon.novatv.core.settings.PreferenceStore
@@ -30,6 +31,7 @@ class NovaGraph(context: Context) {
 
     val database: NovaDatabase = NovaDatabase.build(appContext)
     val preferences: PreferenceStore = PreferenceStore.create(appContext)
+    val crashLog: CrashLog = CrashLog(appContext)
     val credentials: CredentialStore = EncryptedCredentialStore.open(appContext)
     val registry: SourceAdapterRegistry = SourceAdapterRegistry(
         setOf(XtreamFactory(), M3uFactory(), StalkerFactory()),

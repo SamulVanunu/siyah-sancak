@@ -426,7 +426,7 @@ fun NovaNavHost(graph: NovaGraph) {
         composable(SettingsRoutes.SETTINGS) {
             val context = LocalContext.current
             val viewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(preferences = graph.preferences),
+                factory = SettingsViewModel.factory(preferences = graph.preferences, crashLog = graph.crashLog),
             )
             val state by viewModel.state.collectAsStateWithLifecycle()
             SettingsScreen(
@@ -453,6 +453,8 @@ fun NovaNavHost(graph: NovaGraph) {
                     }
                 },
                 onSleepMinutes = viewModel::setSleepMinutes,
+                onDnsMode = viewModel::setDnsMode,
+                onClearCrash = viewModel::clearCrashReport,
                 onProfiles = { navController.navigate(SettingsRoutes.PROFILES) },
                 onSearch = { navController.navigate(SettingsRoutes.SEARCH) },
                 onBack = {

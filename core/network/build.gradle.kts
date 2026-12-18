@@ -8,6 +8,7 @@ kotlin {
 
 dependencies {
     api(libs.okhttp)
+    implementation(libs.okhttp.doh)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)

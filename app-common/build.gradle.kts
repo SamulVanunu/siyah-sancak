@@ -42,6 +42,8 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:sync"))
     implementation(project(":core:settings"))
+    implementation(project(":core:network"))
+    implementation(libs.kotlinx.coroutines.android)
     implementation(project(":core:source-xstream"))
     implementation(project(":core:source-m3u"))
     implementation(project(":core:source-stalker"))

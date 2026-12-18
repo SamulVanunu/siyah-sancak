@@ -12,5 +12,6 @@ object NovaHttp {
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .dns(NovaDns)
         .build()
 }
